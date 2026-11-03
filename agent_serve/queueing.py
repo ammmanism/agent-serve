@@ -221,9 +221,9 @@ def _run_sweep(
 
         # Start next service if queue not empty
         if in_service is None:
-            req = queue.dequeue()
-            if req:
-                in_service = req
+            next_req = queue.dequeue()
+            if next_req is not None:
+                in_service = next_req
                 service_time = rng.expovariate(service_rate)
                 service_end = clock.now() + service_time
             else:
@@ -233,8 +233,8 @@ def _run_sweep(
 
     # Remaining items in queue are shed at end
     while queue.depth() > 0:
-        req = queue.dequeue()
-        if req:
+        next_req = queue.dequeue()
+        if next_req is not None:
             n_sheds += 1
 
     # Compute percentiles

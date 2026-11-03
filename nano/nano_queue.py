@@ -142,10 +142,10 @@ def burst_demo() -> None:
     # Advance time and dequeue
     print("\n--- Dequeue with time advance ---")
     while queue.depth() > 0:
-        req = queue.dequeue()
-        if req:
-            waited = clock.now() - req.arrival_time
-            print(f"  Dequeued: {req.request_id} (deadline={req.deadline:.3f}s, "
+        next_req: Request | None = queue.dequeue()
+        if next_req:
+            waited = clock.now() - next_req.arrival_time
+            print(f"  Dequeued: {next_req.request_id} (deadline={next_req.deadline:.3f}s, "
                   f"waited={waited:.3f}s)")
         else:
             print("  Shed (deadline passed)")
@@ -179,17 +179,22 @@ def slo_shed_demo() -> None:
 
     # Dequeue r2 (earliest deadline)
     req = queue.dequeue()
-    print(f"Dequeued: {req.request_id} at t={clock.now():.3f}")
+    if req:
+        print(f"Dequeued: {req.request_id} at t={clock.now():.3f}")
 
     # Advance past r1 deadline but before r3
     clock.advance(0.09)
     req = queue.dequeue()
-    print(f"Dequeued: {req.request_id} at t={clock.now():.3f}")
+    if req:
+        print(f"Dequeued: {req.request_id} at t={clock.now():.3f}")
 
     # Advance past r3 deadline
     clock.advance(0.14)
     req = queue.dequeue()
-    print(f"Dequeued at t={clock.now():.3f}: {'r3' if req else 'SHED (r3 deadline passed)'}")
+    print(
+        f"Dequeued at t={clock.now():.3f}: "
+        f"{req.request_id if req else 'SHED (r3 deadline passed)'}"
+    )
 
     print("\nShed events:")
     for e in queue.get_shed_events():
