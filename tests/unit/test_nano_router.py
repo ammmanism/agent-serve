@@ -57,6 +57,19 @@ def test_score_is_pure_and_penalizes_queue_depth() -> None:
     assert score(state, beta=0.0) == pytest.approx(100 - 25.0)
 
 
+def test_nonzero_start_is_not_rebalanced_by_hashing() -> None:
+    """Pins the documented limitation: CHBL holds the bound from a zero-load
+    start only; a pre-skewed map is the caller's state and no hash scheme
+    can unwrap an existing sticky session without rebinding. Measured here
+    so the limitation is a pinned fact, not a docstring promise."""
+    ring = ConsistentHashRing(NODES)
+    load = {"a": 400, "b": 0, "c": 0, "d": 0}
+    for index in range(100):
+        ring.assign(f"session-{index}", load)
+    assert load["a"] == 400
+    assert max(load.values()) > math.ceil(500 / len(NODES)) * 1.25
+
+
 def test_routed_cost_flips_with_request_length() -> None:
     """The externality claim: which backend wins depends on request length.
 
