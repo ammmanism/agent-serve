@@ -18,7 +18,12 @@ dev = [
     "mypy",
     "matplotlib",
     "mutmut",
+    "cbor2",
 ]
+# Engine pin for tests/test_apc_compat.py: Windows resolves vllm==0.20.2 (the
+# 0.3x line pulls nccl-extensions, which has no win_amd64 wheels), and even
+# that build is multi-GB — the @gpu half runs on Colab against this pin.
+apc = ["vllm==0.20.2"]
 
 [tool.uv]
 # No build-system: agent-serve is a pure-Python application, not a distribution.

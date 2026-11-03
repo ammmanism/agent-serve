@@ -15,6 +15,8 @@ prefix_index.py did. Semantics chosen to match the engine's reuse model:
 
 from __future__ import annotations
 
+from dataclasses import FrozenInstanceError
+
 import pytest
 
 from agent_serve.prefix_index import PrefixIndex, PrefixIndexEntry
@@ -260,8 +262,8 @@ def test_entry_dataclass_is_public() -> None:
     assert entry.generation == 3
     assert entry.tokens == tuple(seq)
     assert entry.value == 42.5
-    with pytest.raises(Exception):
-        entry.value = 0  # frozen
+    with pytest.raises(FrozenInstanceError):  # frozen
+        entry.value = 0
 
 
 if __name__ == "__main__":
