@@ -1,17 +1,18 @@
-"""Frozen snapshot of agent_serve/queueing.py @ 4121e83.
+"""Teaching snapshot — the production queueing core (agent_serve/queueing.py)
+lands at P6; nothing in agent_serve imports this file before then.
 
-Regenerate via scripts/freeze_nano.py. Do not hand-edit.
-
-One idea: a short queue can be the wrong choice for a long request. Whether a
-backend stays cheap over a request's lifetime depends on how close it already
-is to saturation, not only on how empty it looks right now.
+One idea: a short queue can be the wrong choice for a long request. The
+per-request cost model separates two congestion quantities — how long you
+wait BEHIND existing work (backlog per service slot) and how expensive each
+unit of the request is (per-unit service time) — because demand-weighting
+can flip naively-stated orderings.
 """
 
 from __future__ import annotations
 
 
 def externality(mu: float, lam: float) -> float:
-    """Expected queue growth per unit of new service demand (M/M/1 hazard).
+    """M/M/1 expected sojourn time per unit of service demand: W = 1/(mu-lam).
 
     The fourth scorer term that does not fit in nano_router.py. Cited via
     Vesta's framing: the cost of routing to backend B is the increase in
@@ -26,19 +27,30 @@ def externality(mu: float, lam: float) -> float:
 
 
 def routed_cost(service_demand: float, mu: float, lam: float) -> float:
-    """service_demand * externality — demand weighted by current congestion."""
-    return service_demand * externality(mu, lam)
+    """Expected completion delay for a tagged task of size service_demand.
+
+    (demand + backlog) / wait... precisely: demand per service slot plus the
+    backlog per slot, both divided by the service rate. Note the asymmetry
+    this exposes: the BACKLOG term (lam * externality) punishes a deep queue
+    per REQUEST, while the per-demand term scales with the caller's own
+    service time — so which backend wins can depend on request length.
+    """
+    return (service_demand + lam * externality(mu, lam)) / mu
 
 
 if __name__ == "__main__":
-    # Backend X superficially wins: shallower queue (2 in flight vs 5). But X
-    # runs at lam=9 of mu=10 while Y runs at lam=5 of mu=10. For a LONG
-    # request (service_demand=4.0) the congestion weighting dominates and Y
-    # is the genuinely cheaper backend despite its deeper queue.
-    demand = 4.0  # long request, in relative service units
-    cost_x = routed_cost(demand, mu=10.0, lam=9.0)  # shallow queue, near saturation
-    cost_y = routed_cost(demand, mu=10.0, lam=5.0)
-    print(f"cost X = {cost_x}")
-    print(f"cost Y = {cost_y}")
-    assert cost_x > cost_y, (cost_x, cost_y)
-    print("Short-queue X loses to stable Y for a long request.")
+    # Backend X = quietly-loaded slower engine (mu=12, lam=5, backlog 5/7).
+    # Backend Y = deep-queue fast engine (mu=100, lam=90, backlog 9 exactly).
+    # Naive backlog-sensitive routing ("least outstanding work") always picks
+    # X. The demand-weighted price disagrees at length: a SHORT request pays
+    # X's backlog per request and wins there; a LONG request pays per unit of
+    # service, X's slow slots dominate, and Y's rate wins despite its depth.
+    cost_x_short = routed_cost(0.2, mu=12.0, lam=5.0)
+    cost_y_short = routed_cost(0.2, mu=100.0, lam=90.0)
+    cost_x_long = routed_cost(4.0, mu=12.0, lam=5.0)
+    cost_y_long = routed_cost(4.0, mu=100.0, lam=90.0)
+    print(f"short: cost X = {cost_x_short:.4f} vs Y = {cost_y_short:.4f}")
+    print(f"long : cost X = {cost_x_long:.4f} vs Y = {cost_y_long:.4f}")
+    assert cost_x_short < cost_y_short, (cost_x_short, cost_y_short)
+    assert cost_x_long > cost_y_long, (cost_x_long, cost_y_long)
+    print("Short-queue X wins for short requests; deep-queue Y wins for long ones.")

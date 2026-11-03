@@ -21,22 +21,19 @@ no-claims:
 	uv run python scripts/check_no_claims.py
 
 # Frozen nano snapshots must run standalone and print their own assertions,
-# and must stay under their line budgets (200 / 120).
+# must stay under the budgets in scripts/nano_budgets.py (single source), and
+# must byte-match the core's frozen region (scripts/freeze_nano.py gates drift).
 nano-parity:
-	@for f in nano/nano_router.py nano/nano_queue_externality.py; do \
-	  if [ -f "$$f" ]; then \
-	    case "$$f" in \
-	      *router*) max=200 ;; \
-	      *) max=120 ;; \
-	    esac; \
-	    lines=$$(wc -l < "$$f"); \
-	    if [ "$$lines" -ge "$$max" ]; then \
-	      echo "line budget blown: $$f has $$lines lines (max $$max)" >&2; exit 1; \
-	    fi; \
-	    uv run python "$$f" || exit 1; \
+	uv run python scripts/freeze_nano.py
+	@for f in nano/*.py; do \
+	  max=$$(uv run python scripts/nano_budgets.py "$$f") || exit 1; \
+	  lines=$$(wc -l < "$$f") || exit 1; \
+	  if [ "$$lines" -ge "$$max" ]; then \
+	    echo "line budget blown: $$f has $$lines lines (max $$max)" >&2; exit 1; \
 	  fi; \
+	  uv run python "$$f" || exit 1; \
 	done
-	@echo "nano-parity: no nano snapshots yet; activates when nano/ is populated"
+	@echo "nano-parity: byte-freeze, line budgets, and both demo outputs green"
 
 # sim output vs committed golden CSVs. Activates at P5 when sim lands.
 golden-compare:

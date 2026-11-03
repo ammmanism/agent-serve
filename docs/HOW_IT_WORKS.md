@@ -20,12 +20,18 @@ Open these in order; each reads in ten minutes and runs with no dependencies:
      replayed from traces, unit-tested against Hypothesis, and — in the
      production core — imported by the simulator rather than copied.
 - `nano/nano_queue_externality.py` — the missing scorer term, isolated so it
-  stays legible: the cost of routing to a backend is the *increase in
-  service demand that backend will experience, weighted by its current
-  congestion*. Backend X with the shallower queue but near-saturation arrival
-  rate loses to backend Y with a deeper queue and slack — for a long
-  request. The demo prints it: X costs 4 units, Y costs less than 1, purely
-  because Y has slack and X has none.
+  stays legible: the price of routing a task of service demand `s` to a
+  backend B is `routed_cost(s, mu, lam) = (s + lam · externality(mu, lam))/mu`
+  — the task's own work plus B's backlog per service slot, both divided by
+  B's service rate, where `externality(mu, lam) = 1/(mu-lam)` is B's sojourn
+  time per unit of capacity. The two terms scale with different quantities
+  (per-unit demand vs per-request backlog), so which backend wins can flip
+  with request length. The demo: X is the quiet slow engine (mu=12, lam=5),
+  Y the deep fast engine (mu=100, lam=90). Naive backlog-sensitive routing
+  ("least outstanding work") always picks X. A short request pays per
+  request and X wins (0.0762 vs 0.0920 in the demo's units); a long request
+  pays per unit of service through X's slow slots, and Y's rate wins despite
+  its depth (0.3929 vs 0.1300).
 
 The known failure mode is stated, not hidden: no hash scheme can rebalance a
 single hot session that already dominates a node — only rebinding can, at the
