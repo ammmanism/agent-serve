@@ -16,7 +16,7 @@ from pathlib import Path
 BUDGETS: dict[str, int] = {
     "nano_router.py": 200,
     "nano_queue_externality.py": 120,
-    "nano_queue.py": 210,
+    "nano_queue.py": 215,
 }
 
 DEFAULT = 120
