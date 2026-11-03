@@ -1,11 +1,10 @@
-__pycache__/
-*.py[cod]
-.venv/
+# .gitignore
 .env
+.venv
+__pycache__/
+*.pyc
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-bench/data/tmp/
-*.egg-info/
-.DS_Store
-Thumbs.db
+caches/
+bench/data/tmp

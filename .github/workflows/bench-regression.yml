@@ -1,0 +1,19 @@
+name: bench-regression
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  bench-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: sim vs golden
+        # Activates at P5 when sim/ emits bench/data CSVs. Until then the
+        # check exists so a merge cannot silently bypass the gate policy;
+        # the wiring is exercised the day sim lands, not retrofitted.
+        run: |
+          echo "bench-regression: sim/ and bench/golden/ not implemented yet (P5)."
+          echo "When sim lands this job replays sim against bench/golden/ and fails on any regressed metric."
