@@ -1,0 +1,52 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    { "action": "edit", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "pytest *", "effect": "allow" },
+    { "action": "shell", "resource": "ruff *", "effect": "allow" },
+    { "action": "shell", "resource": "mypy *", "effect": "allow" },
+    { "action": "shell", "resource": "make verify", "effect": "allow" },
+    { "action": "shell", "resource": "python bench/**", "effect": "allow" }
+  ],
+  "agents": {
+    "router-core": {
+      "description": "Opus-class core author. Owns agent_serve core files only (score, router, consistent_hash, session_map, prefix_index, queueing). TDD-first; one core file per task.",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "edit", "resource": "agent_serve/**", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "harness": {
+      "description": "Mid-tier harness agent. Owns traces/, replay/, bench/, deploy/, evals/, scripts/ and test scaffolding.",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "edit", "resource": "traces/**", "effect": "allow" },
+        { "action": "edit", "resource": "replay/**", "effect": "allow" },
+        { "action": "edit", "resource": "bench/**", "effect": "allow" },
+        { "action": "edit", "resource": "deploy/**", "effect": "allow" },
+        { "action": "edit", "resource": "evals/**", "effect": "allow" },
+        { "action": "edit", "resource": "scripts/**", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "planner": {
+      "description": "Opus-class planner. Owns rfc/ — writes RFCs before any implementation happens.",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "edit", "resource": "rfc/**", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "adversary": {
+      "description": "Adversary reviewer from a different model family than the author. May only write to rfc/reviews/. Invoke with an explicit model parameter from another provider family; its write scope is enforced here regardless of model.",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "edit", "resource": "rfc/reviews/**", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "ask" }
+      ]
+    }
+  },
+  "instructions": ["AGENTS.md"]
+}

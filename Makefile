@@ -1,0 +1,55 @@
+# Agent control plane gates. uv is the only required build dependency.
+# Windows hosts run the same commands directly; CI (ubuntu) and the PR
+# protocol run them through make.
+
+.PHONY: verify test lint typecheck no-claims nano-parity golden-compare \
+        drift-check bench demo gif clean
+
+verify: test lint typecheck no-claims nano-parity golden-compare
+	@echo "verify: all gates green"
+
+test:
+	uv run pytest -m "not gpu" -q
+
+lint:
+	uv run ruff check .
+
+typecheck:
+	uv run mypy
+
+no-claims:
+	uv run python scripts/check_no_claims.py
+
+# Frozen nano snapshots must run standalone and print their own assertions.
+# Targets activate when the files land; before that the gate is a no-op.
+nano-parity:
+	@for f in nano/nano_router.py nano/nano_queue_externality.py; do \
+	  if [ -f "$$f" ]; then uv run python "$$f" || exit 1; fi; \
+	done
+	@echo "nano-parity: no nano snapshots yet; activates when nano/ is populated"
+
+# sim output vs committed golden CSVs. Activates at P5 when sim lands.
+golden-compare:
+	@echo "golden-compare: no sim outputs yet; sim vs bench/golden activates at P5"
+
+# sim must import agent_serve.score — duplicated scoring logic is a CI failure.
+drift-check:
+	@for f in sim/score.py sim/sim.py; do \
+	  if [ -f "$$f" ]; then \
+	    grep -q "agent_serve.score" "$$f" || { echo "drift: $$f must import agent_serve.score" >&2; exit 1; }; \
+	  fi; \
+	done
+	@echo "drift-check: sim must import agent_serve.score"
+
+bench:
+	uv run python bench/run_suite.py --concurrency 1 --isl 128 --osl 32
+
+demo:
+	@echo "demo: activates when nano/ and deploy/ are populated"
+
+gif:
+	@echo "gif: activates when the docs media pipeline is added"
+
+clean:
+	rm -rf .pytest_cache .mypy_cache .ruff_cache
+	find . -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
