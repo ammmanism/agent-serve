@@ -57,17 +57,44 @@ def test_score_is_pure_and_penalizes_queue_depth() -> None:
     assert score(state, beta=0.0) == pytest.approx(100 - 25.0)
 
 
-def test_externality_blowup_and_routed_cost_ordering() -> None:
+def test_routed_cost_flips_with_request_length() -> None:
+    """The externality claim: which backend wins depends on request length.
+
+    X = quietly-loaded slow engine (mu=12, lam=5), Y = deep fast engine
+    (mu=100, lam=90). Naive backlog routing always picks X; a long request
+    pays per unit of service demand and Y's rate wins despite its depth.
+    """
     assert math.isinf(externality(10.0, 10.0))
-    cost_x = routed_cost(4.0, 10.0, 9.0)
-    cost_y = routed_cost(4.0, 10.0, 5.0)
-    assert cost_x > cost_y
+    short_x = routed_cost(0.2, 12.0, 5.0)
+    short_y = routed_cost(0.2, 100.0, 90.0)
+    assert short_x < short_y  # short requests: X's low backlog wins
+    long_x = routed_cost(4.0, 12.0, 5.0)
+    long_y = routed_cost(4.0, 100.0, 90.0)
+    assert long_x > long_y  # long requests: Y's service rate wins
 
 
-@pytest.mark.parametrize(
-    ("filename", "max_lines"),
-    [("nano_router.py", 200), ("nano_queue_externality.py", 120)],
-)
-def test_line_budget(filename: str, max_lines: int) -> None:
+def _budget_module():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "nano_budgets", REPO / "scripts" / "nano_budgets.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+BUDGETS = [
+    ("nano_router.py", 200),
+    ("nano_queue_externality.py", 120),
+]
+
+
+@pytest.mark.parametrize(("filename", "budget_literal"), BUDGETS)
+def test_line_budget_matches_single_source(filename: str, budget_literal: int) -> None:
+    """Budget used here equals scripts/nano_budgets.py (no divergent literals)."""
+    budgets = _budget_module()
+    assert budgets.max_for(filename) == budget_literal
     text = (REPO / "nano" / filename).read_text(encoding="utf-8")
-    assert text.count("\n") < max_lines, f"{filename} budget blown"
+    assert text.count("\n") < budgets.max_for(filename), f"{filename} budget blown"
