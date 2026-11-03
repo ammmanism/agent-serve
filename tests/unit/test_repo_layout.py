@@ -32,7 +32,6 @@ SKELETON_DIRS = [
     "experiments",
     ".github/rulesets",
     ".github/workflows",
-    ".opencode/agents",
 ]
 
 
