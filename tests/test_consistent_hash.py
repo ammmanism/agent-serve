@@ -12,9 +12,9 @@ from __future__ import annotations
 import math
 import random
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-import pytest
 
 from nano.nano_router import ConsistentHashRing as NanoRing
 
