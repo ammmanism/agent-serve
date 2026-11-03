@@ -20,11 +20,21 @@ typecheck:
 no-claims:
 	uv run python scripts/check_no_claims.py
 
-# Frozen nano snapshots must run standalone and print their own assertions.
-# Targets activate when the files land; before that the gate is a no-op.
+# Frozen nano snapshots must run standalone and print their own assertions,
+# and must stay under their line budgets (200 / 120).
 nano-parity:
 	@for f in nano/nano_router.py nano/nano_queue_externality.py; do \
-	  if [ -f "$$f" ]; then uv run python "$$f" || exit 1; fi; \
+	  if [ -f "$$f" ]; then \
+	    case "$$f" in \
+	      *router*) max=200 ;; \
+	      *) max=120 ;; \
+	    esac; \
+	    lines=$$(wc -l < "$$f"); \
+	    if [ "$$lines" -ge "$$max" ]; then \
+	      echo "line budget blown: $$f has $$lines lines (max $$max)" >&2; exit 1; \
+	    fi; \
+	    uv run python "$$f" || exit 1; \
+	  fi; \
 	done
 	@echo "nano-parity: no nano snapshots yet; activates when nano/ is populated"
 
