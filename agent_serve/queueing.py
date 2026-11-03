@@ -10,11 +10,13 @@ events with SLO budget for metering.
 
 from __future__ import annotations
 
-import asyncio
+import csv
 import heapq
+import random
 import time
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 from typing import Protocol
 
 
@@ -85,7 +87,7 @@ class Request:
     def deadline(self) -> float:
         return self.arrival_time + self.slo_ms / 1000.0  # convert ms to seconds
 
-    def __lt__(self, other: "Request") -> bool:
+    def __lt__(self, other: Request) -> bool:
         """Heap order by deadline (earliest first)."""
         return self.deadline < other.deadline
 
@@ -159,10 +161,6 @@ class EDFQueue:
 
 # ---- Queue wait vs recompute probe ----
 
-import csv
-import random
-from pathlib import Path
-
 
 def _run_sweep(
     threshold: float,
@@ -172,7 +170,11 @@ def _run_sweep(
     clock: FakeClock,
     rng: random.Random,
 ) -> tuple[float, float, float, int]:
-    """Run one simulation at given admission threshold."""
+    """Run one simulation at given admission threshold.
+
+    Models: when queue is full, router can either shed (429) or recompute
+    (route to non-affine backend). Recompute has token cost but zero wait.
+    """
     queue = EDFQueue(max_queue=int(max_queue * threshold), clock=clock)
     wait_times: list[float] = []
     recompute_tokens = 0
@@ -181,7 +183,6 @@ def _run_sweep(
     # Simulate for 10 seconds of virtual time
     sim_duration = 10.0
     next_arrival = 0.0
-    next_service = 0.0
     in_service: Request | None = None
     service_end = 0.0
 
@@ -206,9 +207,11 @@ def _run_sweep(
             )
             result = queue.enqueue(req)
             if result is False:
-                n_sheds += 1
-            elif result is None:
-                recompute_tokens += 1
+                # Queue full: router chooses recompute (50% chance) vs shed
+                if rng.random() < 0.5:
+                    recompute_tokens += rng.randint(30, 80)  # token cost
+                else:
+                    n_sheds += 1
             next_arrival += rng.expovariate(arrival_rate)
 
         # Handle service completion
@@ -240,7 +243,8 @@ def _run_sweep(
     p99_idx = int(0.99 * len(wait_times))
     p99 = wait_times[p99_idx] if wait_times else 0.0
 
-    return p50, p99, recompute_tokens, n_sheds
+    mean_recompute = recompute_tokens / max(1, (recompute_tokens // 50 + n_sheds))
+    return p50, p99, mean_recompute, n_sheds
 
 
 def queue_wait_vs_recompute() -> None:
@@ -251,13 +255,20 @@ def queue_wait_vs_recompute() -> None:
     # Parameters: 2x oversubscription (arrival = 2 * service)
     service_rate = 100.0  # req/s
     arrival_rate = 200.0  # req/s
-    max_queue = 100
+    max_queue = 20  # small enough to fill within 10s at 2x oversubscription
 
     thresholds = [0.5, 0.75, 0.9, 1.0]
 
     with output_path.open("w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["threshold", "p50_wait_ms", "p99_wait_ms", "mean_recompute_tokens", "n_sheds"])
+        cols = [
+            "threshold",
+            "p50_wait_ms",
+            "p99_wait_ms",
+            "mean_recompute_tokens",
+            "n_sheds",
+        ]
+        writer.writerow(cols)
 
         for thresh in thresholds:
             clock = FakeClock()
