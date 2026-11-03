@@ -83,21 +83,42 @@ torch/flashinfer downloads, and that install was killed mid-flight per the
 Colab-only directive. The pin is documented as
 `[project.optional-dependencies].apc = ["vllm==0.20.2"]`.
 
-### @gpu: engine hash-chain identity — PENDING user Colab run
+### @gpu: engine hash-chain identity — GREEN (user-run Colab, logged below)
 
-`tests/test_apc_compat.py` (`-m gpu`: algos {sha256, sha256_cbor} x block
-sizes {16, 32}, plus the default-hash-algo contradiction pin) needs the
-installed pinned vLLM. No local vLLM/GPU exists by design; the run script is
-`colab/test_apc_compat.ipynb`. Its paste-back output will be appended below
-verbatim once the user executes it. Until then this gate is NOT claimed
-green.
-
-**Local (CPU, `not gpu`) half of the same file, verbatim:**
+`tests/test_apc_compat.py -m gpu` needs the installed pinned vLLM. No local
+vLLM/GPU exists by design (see the resolution record above), so the gate ran
+on Google Colab per the repo's heavy-compute rule, against the engine pin
+`vllm==0.20.2` installed per the notebook instructions
+(`colab/test_apc_compat.ipynb`; Python 3.13.16 / Linux as the pytest header
+reports). Local CPU half (`-m "not gpu"`) had already passed pre-merge: 4
+passed, 5 deselected, quoted verbatim in the PR #6 body. Output pasted
+verbatim by the operator on 2026-11-03 — the
+"NOT claimed green" stance above is retired by this artifact:
 
 ```
-tests/test_apc_compat.py::test_replica_chain_is_deterministic_under_seed PASSED
-tests/test_apc_compat.py::test_replica_chain_parent_links_and_first_parent_injection PASSED
-tests/test_apc_compat.py::test_replica_chain_ignores_trailing_partial_block PASSED
-tests/test_apc_compat.py::test_replica_chain_uses_sha256_pickle_formula PASSED
-4 passed, 5 deselected in 0.84s
+============================= test session starts ==============================
+platform linux -- Python 3.13.16, pytest-8.4.2, pluggy-1.7.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /content/agent-serve
+configfile: pyproject.toml
+plugins: typeguard-4.6.0, anyio-4.15.1, platformdirs-4.14.0, langsmith-0.14.15
+collecting ... collected 9 items
+
+tests/test_apc_compat.py::test_replica_chain_is_deterministic_under_seed PASSED [ 11%]
+tests/test_apc_compat.py::test_replica_chain_parent_links_and_first_parent_injection PASSED [ 22%]
+tests/test_apc_compat.py::test_replica_chain_ignores_trailing_partial_block PASSED [ 33%]
+tests/test_apc_compat.py::test_replica_chain_uses_sha256_pickle_formula PASSED [ 44%]
+tests/test_apc_compat.py::test_engine_hash_chain_identity[16-sha256-sha256] PASSED [ 55%]
+tests/test_apc_compat.py::test_engine_hash_chain_identity[16-sha256_cbor-sha256_cbor] PASSED [ 66%]
+tests/test_apc_compat.py::test_engine_hash_chain_identity[32-sha256-sha256] PASSED [ 77%]
+tests/test_apc_compat.py::test_engine_hash_chain_identity[32-sha256_cbor-sha256_cbor] PASSED [ 88%]
+tests/test_apc_compat.py::test_default_hash_algo_is_pinned_to_source PASSED [100%]
+
+============================== 9 passed in 20.41s ==============================
 ```
+
+Gate verdict: agent-side `chain_block_hashes` is byte-identical to the
+engine's own `hash_block_tokens` parent chain at block sizes 16 and 32 under
+both `sha256` (pickle) and `sha256_cbor`, and the source-verified default
+hash algo (`"sha256"`) held on the installed pinned engine — rfc/002 §5's
+open question stands unanswered by the engine, as recorded.
