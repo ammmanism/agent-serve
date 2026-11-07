@@ -101,3 +101,28 @@ def test_score_is_pure() -> None:
             stale=True,
         )
     ) == float("inf")
+
+
+def _shadow(out: Path) -> None:
+    subprocess.run(
+        [sys.executable, "-m", "sim.shadow", "--out", str(out)],
+        cwd=REPO,
+        env=_env(),
+        check=True,
+    )
+
+
+def test_shadow_race_is_byte_identical_across_processes(tmp_path: Path) -> None:
+    first = tmp_path / "shadow-a.csv"
+    second = tmp_path / "shadow-b.csv"
+    _shadow(first)
+    _shadow(second)
+    assert filecmp.cmp(first, second, shallow=False), "shadow race is not deterministic"
+
+
+def test_shadow_race_matches_golden(tmp_path: Path) -> None:
+    out = tmp_path / "shadow.csv"
+    _shadow(out)
+    assert filecmp.cmp(
+        out, REPO / "bench" / "baselines" / "shadow_race-golden.csv", shallow=False
+    )
