@@ -1,0 +1,21 @@
+# Dockerfile for agent_serve proxy
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy the entire repo (we need agent_serve package)
+COPY . /app
+
+# Install Python dependencies
+RUN pip install --no-cache-dir -e ".[dev]"
+
+# Expose metrics port
+EXPOSE 8080
+
+# Run the proxy
+CMD ["python", "-m", "agent_serve.proxy"]

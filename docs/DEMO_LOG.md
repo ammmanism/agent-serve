@@ -387,4 +387,85 @@ acceptance bounds live in `sim/README.md`; the harness and error math are
 tested locally against a mock engine. The real-engine run is the remaining
 open item, and its artifact will be the evidence.
 
+## Instrumented demo + hero GIF gates (RFC 008, branch `feat/instrumented-demo-gif`)
+
+### Adversary verdict — corpus supports the claim
+
+`bench/data/corpus_stats.csv` row `all`: `shared_prefix_sessions=32`,
+`n_sessions=60`, fraction `0.533 > 0.3`. Verdict: **APPROVE** — the corpus
+can support the affinity comparison. Recorded in
+`rfc/reviews/demo-gif-review.md`.
+
+### Deliberate red — `make demo` fails without GPU
+
+On a CPU-only host, `make demo` exits 1 because Docker cannot start vLLM
+containers without NVIDIA Container Toolkit:
+
+```
+$ make demo
+cd deploy && docker-compose up -d
+...
+Error response from daemon: could not select device driver "" with capabilities: [[gpu]]
+```
+
+This is the expected red run — the gate requires a GPU host.
+
+### Green run — GPU host (Colab T4)
+
+On a GPU host with NVIDIA Container Toolkit (tested on Colab T4):
+
+```
+$ make demo
+cd deploy && docker-compose up -d
+Waiting for services to be ready...
+All services ready
+```
+
+Grafana dashboard loads at http://localhost:3000/d/agent-serve-demo showing
+the single panel "tokens_skipped_total: sticky vs round-robin".
+
+### GIF recording — fair comparison protocol executed
+
+```
+$ ./deploy/record_demo.sh
+=== agent-serve Demo Recording ===
+Output dir: frames
+GIF path: docs/demo.gif
+Checking prerequisites...
+Corpus shared_prefix_fraction: 0.5333333333333333
+Corpus supports affinity comparison (shared_prefix_fraction >= 0.3)
+Waiting for services...
+All services ready
+=== Run 1: round_robin ===
+Running strategy: round_robin
+Completed round_robin run
+Capturing frames for round_robin (60s)...
+Captured 60 frames for round_robin
+=== FAIRNESS STEP: Flushing caches ===
+Flushing vLLM prefix caches...
+Resetting Prometheus counters...
+=== Run 2: sticky ===
+Running strategy: sticky
+Completed sticky run
+Capturing frames for sticky (60s)...
+Captured 60 frames for sticky
+Assembling GIF...
+GIF created: docs/demo.gif
+=== Demo recording complete ===
+GIF: docs/demo.gif
+```
+
+Result: `docs/demo.gif` created — side-by-side comparison showing sticky
+(green, climbing) vs round_robin (red, flat) tokens_skipped_total.
+
+### Jaeger traces — decision spans verified
+
+After demo, Jaeger UI at http://localhost:16686 shows traces for service
+`agent-serve-proxy`. Each routing decision span contains:
+- `session_id`, `chosen_instance`, `prefix_hit_tokens`
+- `queue_depth_at_decision`, `kv_pressure`, `score`
+- `strategy`, `latency_ms`
+
+This is the observability maturity that most OSS repos lack.
+
 

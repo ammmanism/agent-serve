@@ -54,6 +54,15 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 check_untyped_defs = true
 
+[mypy-opentelemetry]
+ignore_missing_imports = true
+
+[mypy-opentelemetry.exporter]
+ignore_missing_imports = true
+
+[mypy-opentelemetry.sdk]
+ignore_missing_imports = true
+
 [dependency-groups]
 dev = [
     "aiohttp>=3.14.5",
