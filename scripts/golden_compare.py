@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import csv
 import filecmp
+import math
 import tempfile
 from pathlib import Path
 
@@ -59,9 +60,19 @@ def _check_within_tolerance(
     """Numeric artifacts: key columns exact, every number within ``tolerance``."""
     keys = ("strategy",)
     with fresh.open(encoding="utf-8", newline="") as fh:
-        fresh_rows = list(csv.DictReader(fh))
+        fresh_reader = csv.DictReader(fh)
+        fresh_fields = list(fresh_reader.fieldnames or [])
+        fresh_rows = list(fresh_reader)
     with committed.open(encoding="utf-8", newline="") as fh:
-        committed_rows = list(csv.DictReader(fh))
+        committed_reader = csv.DictReader(fh)
+        committed_fields = list(committed_reader.fieldnames or [])
+        committed_rows = list(committed_reader)
+    if fresh_fields != committed_fields:
+        print(
+            f"golden-compare: {label} DRIFTED (columns fresh={fresh_fields} "
+            f"committed={committed_fields})"
+        )
+        return False
     if len(fresh_rows) != len(committed_rows):
         print(
             f"golden-compare: {label} DRIFTED "
@@ -81,8 +92,20 @@ def _check_within_tolerance(
         for column, committed_value in b.items():
             if column in keys:
                 continue
+            if a.get(column) is None:
+                print(
+                    f"golden-compare: {label} DRIFTED line {number} {column}: "
+                    "missing value in fresh row"
+                )
+                return False
             fresh_value = float(a[column])
             base = float(committed_value)
+            if not (math.isfinite(fresh_value) and math.isfinite(base)):
+                print(
+                    f"golden-compare: {label} DRIFTED line {number} {column}: "
+                    f"non-finite value fresh={fresh_value} committed={base}"
+                )
+                return False
             deviation = abs(fresh_value - base) / max(abs(base), 1e-12)
             worst = max(worst, deviation)
             if deviation > tolerance:
