@@ -45,36 +45,7 @@ golden-compare:
 # sim must import agent_serve.score — duplicated scoring logic is a CI failure.
 # The single def score MUST live in agent_serve/score.py (pinned by this gate).
 drift-check:
-	uv run python -c "
-import re, os, sys
-pattern = re.compile(r'def score\s*\(')
-hits = []
-for root in ['agent_serve', 'sim']:
-    for dirpath, dirnames, filenames in os.walk(root):
-        for fn in filenames:
-            if fn.endswith('.py'):
-                path = os.path.join(dirpath, fn)
-                try:
-                    content = open(path, 'r', encoding='utf-8').read()
-                    if pattern.search(content):
-                        hits.append(path)
-                except Exception as e:
-                    print(f'error reading {path}: {e}', file=sys.stderr)
-                    sys.exit(1)
-if len(hits) != 1:
-    print(f'drift: expected exactly one score definition under agent_serve/ and sim/, found {len(hits)}', file=sys.stderr)
-    for h in hits: print(h, file=sys.stderr)
-    sys.exit(1)
-if not any(os.path.normpath(h) == os.path.normpath('agent_serve/score.py') for h in hits):
-    print('drift: the single def score must be in agent_serve/score.py', file=sys.stderr)
-    sys.exit(1)
-# Check import
-with open('sim/strategies.py', 'r', encoding='utf-8') as f:
-    if 'from agent_serve.score import' not in f.read():
-        print('drift: sim/strategies.py must import agent_serve.score', file=sys.stderr)
-        sys.exit(1)
-print('drift-check: exactly one def score in agent_serve/score.py; sim imports agent_serve.score')
-"
+	uv run python scripts/drift_check.py
 
 bench:
 	uv run python bench/run_suite.py --concurrency 1 --isl 128 --osl 32
