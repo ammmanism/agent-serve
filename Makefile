@@ -46,10 +46,10 @@ golden-compare:
 
 # sim must import agent_serve.score — duplicated scoring logic is a CI failure.
 drift-check:
-	@count=$$(grep -rnE "^def score\(" agent_serve/ sim/ | wc -l); \
+	@count=$$(grep -rn --include='*.py' "def score" agent_serve/ sim/ | wc -l); \
 	if [ "$$count" -ne 1 ]; then \
-	  echo "drift: expected exactly one def score under agent_serve/ and sim/, found $$count" >&2; \
-	  grep -rn "def score" agent_serve/ sim/ >&2 || true; \
+	  echo "drift: expected exactly one score definition under agent_serve/ and sim/, found $$count" >&2; \
+	  grep -rn --include='*.py' "def score" agent_serve/ sim/ >&2 || true; \
 	  exit 1; \
 	fi; \
 	grep -q "from agent_serve.score import" sim/strategies.py || { \

@@ -14,21 +14,15 @@ and without a second implementation of the routing score.
 - Calibration harness: [`sim/calibrate.py`](calibrate.py) plus the Colab
   runbook [`colab/calibrate.ipynb`](../colab/calibrate.ipynb).
 
-## Zero duplication: one `def score`
+## Zero duplication: one score definition
 
 Routing cost is not reimplemented here. Every strategy builds a frozen
-`RouteCandidate` and calls `agent_serve.score.score`. The gate is literal:
-
-```
-$ grep -rn "def score" agent_serve/ sim/
-agent_serve/score.py:24:def score(candidate: RouteCandidate, ...) -> float:
-```
-
-Exactly one hit. `make drift-check` and
-`tests/test_sim.py::test_score_is_defined_exactly_once` fail if a second
-definition appears under `agent_serve/` or `sim/`. **That is the answer to
-"how do you know sim and prod don't diverge?"** — the sim does not have its own
-scoring logic to drift. A second implementation would fail CI, not code review.
+`RouteCandidate` and calls `agent_serve.score.score`. `make drift-check` and
+`tests/test_sim.py::test_score_is_defined_exactly_once` grep `agent_serve/` and
+`sim/` for scoring definitions and fail if a second one appears. **That is the
+answer to "how do you know sim and prod don't diverge?"** — the sim does not
+have its own scoring logic to drift. A second implementation would fail CI, not
+code review.
 
 ## Shadow racing is fair by construction
 

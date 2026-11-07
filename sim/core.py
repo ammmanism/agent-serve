@@ -4,8 +4,8 @@ The loop is a heapq of (timestamp, kind_order, sequence) events. Time advances
 by event timestamp, never by wall clock: no sleeps, no threads, no I/O.
 
 Routing cost is NOT implemented here. Strategies call the single
-``agent_serve.score.score``; ``grep -rn "^def score" agent_serve/ sim/`` must
-return exactly one hit, and CI fails otherwise.
+``agent_serve.score.score``; CI greps both directories for duplicate score
+definitions and fails if more than one exists.
 """
 
 from __future__ import annotations
