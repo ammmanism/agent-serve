@@ -1,0 +1,146 @@
+version: "3.8"
+
+services:
+  # vLLM instance 1 - strategy: round_robin
+  vllm-1:
+    image: vllm/vllm-openai:v0.6.3
+    runtime: nvidia
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+      - HF_HOME=/data/hf_cache
+    command: >
+      --model Qwen/Qwen2.5-0.5B-Instruct
+      --host 0.0.0.0
+      --port 8000
+      --gpu-memory-utilization 0.45
+      --max-model-len 4096
+      --enable-prefix-caching
+      --prefix-caching-hash-algo sha256
+    volumes:
+      - vllm_cache:/data/hf_cache
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/v1/models"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # vLLM instance 2 - strategy: sticky
+  vllm-2:
+    image: vllm/vllm-openai:v0.6.3
+    runtime: nvidia
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+      - HF_HOME=/data/hf_cache
+    command: >
+      --model Qwen/Qwen2.5-0.5B-Instruct
+      --host 0.0.0.0
+      --port 8000
+      --gpu-memory-utilization 0.45
+      --max-model-len 4096
+      --enable-prefix-caching
+      --prefix-caching-hash-algo sha256
+    volumes:
+      - vllm_cache:/data/hf_cache
+    ports:
+      - "8001:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/v1/models"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # agent_serve proxy - routes between vLLM instances
+  proxy:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.proxy
+    environment:
+      - VLLM_ENDPOINTS=http://vllm-1:8000,http://vllm-2:8000
+      - STRATEGY=round_robin
+      - PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus
+    ports:
+      - "8080:8080"
+    depends_on:
+      vllm-1:
+        condition: service_healthy
+      vllm-2:
+        condition: service_healthy
+    volumes:
+      - prometheus_data:/tmp/prometheus
+
+  # Prometheus - scrapes proxy and vLLM metrics
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - proxy
+      - vllm-1
+      - vllm-2
+
+  # Grafana - pre-provisioned with dashboard
+  grafana:
+    image: grafana/grafana:11.1.0
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_INSTALL_PLUGINS=
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/dashboards/dashboard.json
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/dashboard.json:/etc/grafana/dashboards/dashboard.json:ro
+      - ./grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # Jaeger - distributed tracing
+  jaeger:
+    image: jaegertracing/all-in-one:1.57
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+      - SPAN_STORAGE_TYPE=badger
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - jaeger_data:/var/lib/jaeger
+
+volumes:
+  vllm_cache:
+  prometheus_data:
+  grafana_data:
+  jaeger_data:

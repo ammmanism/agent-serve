@@ -50,11 +50,32 @@ drift-check:
 bench:
 	uv run python bench/run_suite.py --concurrency 1 --isl 128 --osl 32
 
+# demo: start the docker-compose stack and block until ready.
+# Requires GPU host with NVIDIA Container Toolkit.
+# Blocks until:
+#   - Prometheus has scraped at least once (scrape_interval=5s)
+#   - Grafana health check passes
+#   - Both vLLM instances are healthy
+#   - Proxy is healthy
 demo:
-	@echo "demo: activates when nano/ and deploy/ are populated"
+	cd deploy && docker-compose up -d
+	@echo "Waiting for services to be ready..."
+	@for i in $$(seq 1 120); do \
+	  if curl -sf http://localhost:9090/-/ready >/dev/null 2>&1 && \
+	     curl -sf http://localhost:3000/api/health >/dev/null 2>&1 && \
+	     curl -sf http://localhost:8000/v1/models >/dev/null 2>&1 && \
+	     curl -sf http://localhost:8001/v1/models >/dev/null 2>&1 && \
+	     curl -sf http://localhost:8080/health >/dev/null 2>&1; then \
+	    echo "All services ready"; \
+	    exit 0; \
+	  fi; \
+	  sleep 5; \
+	done; \
+	echo "Timeout waiting for services"; exit 1
 
+# gif: record the demo GIF (requires demo stack running)
 gif:
-	@echo "gif: activates when the docs media pipeline is added"
+	cd deploy && ./record_demo.sh
 
 clean:
 	rm -rf .pytest_cache .mypy_cache .ruff_cache

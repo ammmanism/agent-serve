@@ -1,0 +1,21 @@
+# Prometheus configuration for demo stack
+
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: "agent-serve-proxy"
+    static_configs:
+      - targets: ["proxy:8080"]
+    metrics_path: /metrics
+
+  - job_name: "vllm-1"
+    static_configs:
+      - targets: ["vllm-1:8000"]
+    metrics_path: /metrics
+
+  - job_name: "vllm-2"
+    static_configs:
+      - targets: ["vllm-2:8000"]
+    metrics_path: /metrics
