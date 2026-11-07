@@ -6,14 +6,11 @@ Scrapes /metrics for cache stats.
 
 from __future__ import annotations
 
-import asyncio
-import re
 from dataclasses import dataclass
-from typing import Any
 
 import aiohttp
 
-from agent_serve.backends.base import Backend, BackendStats
+from agent_serve.backends.base import BackendStats
 
 
 @dataclass

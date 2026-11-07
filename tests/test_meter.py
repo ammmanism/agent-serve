@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 try:
-    from agent_serve.meter import TokenMeter, CrossCheckResult
+    from agent_serve.meter import CrossCheckResult, TokenMeter
 except ImportError:
     TokenMeter = None  # type: ignore
     CrossCheckResult = None  # type: ignore

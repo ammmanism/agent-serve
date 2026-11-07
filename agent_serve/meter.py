@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Optional
 
 try:
     from prometheus_client import Counter, Histogram
@@ -58,10 +57,10 @@ class TokenMeter:
 
     def __init__(
         self,
-        generated_counter: Optional["Counter"] = None,
-        skipped_counter: Optional["Counter"] = None,
-        per_session_hist: Optional["Histogram"] = None,
-        per_strategy_hist: Optional["Histogram"] = None,
+        generated_counter: Counter | None = None,
+        skipped_counter: Counter | None = None,
+        per_session_hist: Histogram | None = None,
+        per_strategy_hist: Histogram | None = None,
     ) -> None:
         """Initialize the token meter.
 
@@ -153,7 +152,6 @@ class TokenMeter:
         # so we track locally or use the Counter's internal value
         # For now, we accept the meter value as parameter
         # In production, we'd use the Counter's internal _value
-        meter_skipped = 0  # Would be retrieved from counter
 
         # This is a placeholder - in real use, the caller provides
         # the meter_skipped value they're checking
@@ -205,10 +203,10 @@ class TokenMeter:
 
 
 def create_meter(
-    generated_counter: Optional["Counter"] = None,
-    skipped_counter: Optional["Counter"] = None,
-    per_session_hist: Optional["Histogram"] = None,
-    per_strategy_hist: Optional["Histogram"] = None,
+    generated_counter: Counter | None = None,
+    skipped_counter: Counter | None = None,
+    per_session_hist: Histogram | None = None,
+    per_strategy_hist: Histogram | None = None,
 ) -> TokenMeter:
     """Factory function to create a TokenMeter."""
     return TokenMeter(

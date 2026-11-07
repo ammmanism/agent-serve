@@ -17,6 +17,8 @@ class Backend(Protocol):
     the implementations are interchangeable.
     """
 
+    base_url: str
+
     async def generate(self, request: dict) -> dict:
         """Generate completion for the given request.
 

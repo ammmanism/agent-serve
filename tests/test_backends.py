@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import pytest
 from typing import Protocol
+
+import pytest
 
 try:
     from agent_serve.backends.base import Backend, BackendStats
@@ -29,7 +30,6 @@ def test_backend_protocol_is_protocol() -> None:
 
     # Protocol has __protocol_attrs__ in Python 3.8+
     # Use typing.get_protocol_members or check for _is_protocol
-    from typing import Protocol
     assert issubclass(Backend, Protocol)
 
 

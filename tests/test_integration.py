@@ -11,8 +11,6 @@ and verifies the end-to-end cache-truth loop:
 
 from __future__ import annotations
 
-import os
-
 import pytest
 
 # Skip if vLLM not available (no GPU / not on GPU runner)

@@ -15,7 +15,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from typing import Callable, Optional
+from collections.abc import Callable
 
 from agent_serve.backends.base import Backend, BackendStats
 
@@ -39,8 +39,8 @@ class MetricsExporter:
         self,
         interval: float = 5.0,
         backends: list[Backend] | None = None,
-        prefix_index_bump_fn: Optional[Callable[[str, int], None]] = None,
-        expected_hit_rate_fn: Optional[Callable[[str], float]] = None,
+        prefix_index_bump_fn: Callable[[str, int], None] | None = None,
+        expected_hit_rate_fn: Callable[[str], float] | None = None,
     ) -> None:
         """Initialize the exporter.
 
@@ -56,7 +56,7 @@ class MetricsExporter:
         self.backends = backends or []
         self.bump_fn = prefix_index_bump_fn
         self.expected_rate_fn = expected_hit_rate_fn
-        self._thread: Optional[threading.Thread] = None
+        self._thread: threading.Thread | None = None
         self._stop_event = threading.Event()
         self._last_stats: dict[str, BackendStats] = {}
 
@@ -129,8 +129,8 @@ class MetricsExporter:
 def create_exporter(
     interval: float = 5.0,
     backends: list[Backend] | None = None,
-    prefix_index_bump_fn: Optional[Callable[[str, int], None]] = None,
-    expected_hit_rate_fn: Optional[Callable[[str], float]] = None,
+    prefix_index_bump_fn: Callable[[str, int], None] | None = None,
+    expected_hit_rate_fn: Callable[[str], float] | None = None,
 ) -> MetricsExporter:
     """Factory function to create a MetricsExporter."""
     return MetricsExporter(
