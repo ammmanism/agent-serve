@@ -9,6 +9,7 @@ from agent_serve.exporters import MetricsExporter, create_exporter
 from agent_serve.meter import CrossCheckResult, TokenMeter, create_meter
 from agent_serve.prefix_index import PrefixIndex, PrefixIndexEntry
 from agent_serve.queueing import Clock, EDFQueue, FakeClock, Request
+from agent_serve.score import RouteCandidate, score
 
 __all__ = [
     "Backend",
@@ -25,4 +26,6 @@ __all__ = [
     "Request",
     "Clock",
     "FakeClock",
+    "RouteCandidate",
+    "score",
 ]

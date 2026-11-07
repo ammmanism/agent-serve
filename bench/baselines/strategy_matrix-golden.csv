@@ -1,0 +1,5 @@
+strategy,requests,cache_hit_requests,skipped_token_pct,tokens_total,tokens_skipped,mean_latency_ms,p99_latency_ms
+round_robin,720,489,52.07,644240,335457,23898.12,60327.00
+least_loaded,720,495,51.53,644240,331978,23814.40,58986.50
+sticky,720,663,82.65,644240,532496,24032.40,59264.50
+sticky_prefix,720,622,77.79,644240,501138,23850.86,61312.00

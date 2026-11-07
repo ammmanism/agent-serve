@@ -25,6 +25,47 @@ failed is assumed broken.*
 | 1 | [#3](https://github.com/ammmanism/agent-serve/pull/3) | — | single-idea nano router: CHBL bounded-load routing executable end-to-end, adversary-reviewed (`rfc/reviews/adversary-pr-3.md`), with queue-externality demo |
 | 2 | [#5](https://github.com/ammmanism/agent-serve/pull/5) | [`v0.1.1-chbl-parity`](https://github.com/ammmanism/agent-serve/releases/tag/v0.1.1-chbl-parity) | tests-first extraction: four 1000-example Hypothesis properties that found the counterexample the demo hid, plus byte-freeze drift gates (`scripts/freeze_nano.py`) |
 | 3 | [#6](https://github.com/ammmanism/agent-serve/pull/6) + [#7](https://github.com/ammmanism/agent-serve/pull/7) | [`v0.2.0-prefix-index`](https://github.com/ammmanism/agent-serve/releases/tag/v0.2.0-prefix-index) | engine-aligned radix prefix index: block hashes byte-identical to the pinned vLLM (`vllm==0.20.2`), verified on Colab [`9/9` — log](docs/DEMO_LOG.md) |
+| 4 | [#9](https://github.com/ammmanism/agent-serve/pull/9) | [`v0.2.1-queueing`](https://github.com/ammmanism/agent-serve/releases/tag/v0.2.1-queueing) | EDF queue with SLO shedding, injected clock (no real sleeps), and the first committed sweep: [`bench/data/queue_sweep.csv`](bench/data/queue_sweep.csv) |
+| 5 | [#10](https://github.com/ammmanism/agent-serve/pull/10) | [`v0.3.0-cache-truth`](https://github.com/ammmanism/agent-serve/releases/tag/v0.3.0-cache-truth) | exporter-fed cache truth: the router cross-checks its own `tokens_skipped` against the engine's `prefix_cache_hits` and distrusts itself beyond 1% |
+| 6 | [#11](https://github.com/ammmanism/agent-serve/pull/11) | [`v0.4.0-corpus-v1`](https://github.com/ammmanism/agent-serve/releases/tag/v0.4.0-corpus-v1) | anonymized corpus + deterministic replay + committed golden baseline: a stranger can clone and reproduce the numbers byte-for-byte |
+
+## The corpus is the artifact, the baseline is the contract
+
+[`traces/recorded/corpus-v1.jsonl`](traces/recorded/corpus-v1.jsonl) is 60
+sessions / 720 turns across three workload families (linear growth,
+context-bloat, tool-call branching). Every record is
+`{version, session_id, turn, token_ids, timestamp, workload_type}` — **no text
+field, by construction**. Token IDs without the vocabulary are not reversible;
+text is. The schema sets `extra="forbid"`, so an accidental `text` column is a
+validation error, not a silent leak. The recorder is the only place original
+text exists, and it is discarded immediately after tokenization.
+
+Replay is deterministic by construction, not by hope:
+
+- [`replay/matrix.py`](replay/matrix.py) reads the committed token IDs and
+  **never re-tokenizes** — tokenizer version drift is the most common silent
+  corruption of a benchmark corpus;
+- the two-process determinism test runs with `PYTHONHASHSEED=0` and asserts
+  `filecmp.cmp(shallow=False)` on the CSVs;
+- `uv.lock` is committed with hashes and CI installs with `uv sync --frozen`;
+- CSV/JSONL are pinned to LF in `.gitattributes`, so Windows and Linux produce
+  the same bytes;
+- routing cost comes from the pure `agent_serve/score.py`; the sim cannot
+  drift because it imports the core (`make drift-check`).
+
+Outputs: [`bench/data/corpus_stats.csv`](bench/data/corpus_stats.csv),
+[`bench/data/strategy_matrix.csv`](bench/data/strategy_matrix.csv), and the
+comparison contract
+[`bench/baselines/strategy_matrix-golden.csv`](bench/baselines/strategy_matrix-golden.csv).
+`make golden-compare` regenerates everything in a temp dir and bytes-compares
+it with the committed artifacts; the deliberate red run is in
+[`docs/DEMO_LOG.md`](docs/DEMO_LOG.md).
+
+The matrix makes the thesis measurable: on corpus-v1, session-affine routing
+(`sticky`) skips far more prompt tokens than load-only routing
+(`least_loaded`) — see [`bench/data/strategy_matrix.csv`](bench/data/strategy_matrix.csv).
+Latency in this stub is synthetic; it is a routing-signal artifact, not a
+hardware claim.
 
 ## Where the interesting parts live
 
@@ -32,6 +73,9 @@ failed is assumed broken.*
 | ---- | --------- |
 | `agent_serve/consistent_hash.py` | bounded-load ring (Google CHBL) with vnode digests, walk-under-slack, duplicate/collision guards |
 | `agent_serve/prefix_index.py` | per-instance radix tree: longest-prefix lookup, LRU token budget with real eviction, epoch invalidation, + `chain_block_hashes` replicating the engine's parent-chained hash |
+| `agent_serve/score.py` | the pure routing score — no I/O, no globals; the replay imports it instead of duplicating it |
+| `traces/` · `replay/` · `sim/` | anonymized corpus generator + recorder, deterministic replay matrix, and the stub event loop that seeds the next sim |
+| `bench/data/` · `bench/baselines/` | the artifacts: queue sweep, corpus stats, strategy matrix, and the golden baseline |
 | `nano/nano_router.py` | the frozen idea-grade snapshot the core was extracted from (`scripts/freeze_nano.py` keeps it byte-true) |
 | `rfc/001-nano-router.md` · `rfc/002-prefix-index.md` | design docs including the *contradiction the task brief itself couldn't survive* (see next section) |
 | [`tests/`](tests/) — `test_consistent_hash` · `test_nano_parity` · `test_prefix_index` · `test_apc_compat` | Hypothesis properties, 10k-input nano parity, engine hash-identity gate at {16, 32} |
@@ -56,12 +100,13 @@ instead of silently invalidating it.
 
 `test` · `lint` (ruff) · `typecheck` (mypy) · `no-claims-without-artifact` ·
 `nano-parity` (byte-freeze + line budgets) · `golden-compare` ·
-`bench-regression` — the last two are pre-wired sockets that activate the day
-`sim/` emits `bench/data/` CSVs (next build-out step).
+`bench-regression` — the last two now run real byte comparisons:
+`make golden-compare` regenerates the corpus, its stats, and the strategy
+matrix, then compares every artifact with its committed baseline.
 
 ## Status
 
 Engine pin: `vllm==0.20.2` (extra `apc`; Windows-viable line, identity gate
-runs on Colab by design). Roadmap in queue: `sim/` event-loop →
-first-party KV-event consumption → `bench/data/` CSVs → router-core
-session map on top of the prefix index.
+runs on Colab by design). Roadmap in queue: first-party KV-event consumption →
+the real `sim/` event loop on top of the corpus → router-core session map on
+top of the prefix index.

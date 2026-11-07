@@ -7,6 +7,7 @@ verdict are recorded here once per gate.
 | date | gate | proof |
 | ---- | ---- | ----- |
 | 2026-11-03 | no-claims-without-artifact (self-test commit c9ded2a) | job failed exactly on the unbacked claim — run https://github.com/ammmanism/agent-serve/actions/runs/41587979272/job/125757820029 |
+| 2026-11-07 | golden-compare + corpus determinism (RFC 005, `feat/trace-corpus-determinism`) | golden baseline edited by one count -> gate exits 1 (below); red-first determinism commit `7a43e58` |
 
 Local reproduction output (commit c9ded2a):
 
@@ -122,3 +123,99 @@ engine's own `hash_block_tokens` parent chain at block sizes 16 and 32 under
 both `sha256` (pickle) and `sha256_cbor`, and the source-verified default
 hash algo (`"sha256"`) held on the installed pinned engine — rfc/002 §5's
 open question stands unanswered by the engine, as recorded.
+
+---
+
+## Corpus + determinism gates (RFC 005, branch feat/trace-corpus-determinism)
+
+The corpus is the artifact; the golden baseline is the contract. Two gates go
+live here: `golden-compare` (byte compare) and the determinism test (two
+processes, `PYTHONHASHSEED=0`, `filecmp.cmp(shallow=False)`).
+
+### Red run — contract tests committed before implementation (`7a43e58`)
+
+```
+$ uv run pytest tests/test_trace_corpus.py tests/test_replay_determinism.py -v
+platform win32 -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+collecting ... collected 0 items / 2 errors
+
+=================================== ERRORS ====================================
+_________________ ERROR collecting tests/test_trace_corpus.py _________________
+tests\test_trace_corpus.py:17: in <module>
+    from traces.corpus import load_jsonl
+E   ModuleNotFoundError: No module named 'traces.corpus'
+______________ ERROR collecting tests/test_replay_determinism.py ______________
+tests\test_replay_determinism.py:17: in <module>
+    from agent_serve.score import RouteCandidate, score
+E   ModuleNotFoundError: No module named 'agent_serve.score'
+=========================== short test summary info ===========================
+ERROR tests/test_trace_corpus.py
+ERROR tests/test_replay_determinism.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!
+============================== 2 errors in 4.33s ==============================
+```
+
+### Green run — privacy, corpus, replay determinism
+
+```
+$ uv run pytest tests/test_trace_corpus.py tests/test_replay_determinism.py -v
+collected 14 items
+
+tests/test_trace_corpus.py::test_schema_roundtrips_with_exact_keys PASSED [  7%]
+tests/test_trace_corpus.py::test_schema_rejects_text_and_unknown_fields PASSED [ 14%]
+tests/test_trace_corpus.py::test_schema_pins_version_literal PASSED      [ 21%]
+tests/test_trace_corpus.py::test_recorder_tokenizes_then_discards_text PASSED [ 28%]
+tests/test_trace_corpus.py::test_synth_is_deterministic_and_covers_three_workloads PASSED [ 35%]
+tests/test_trace_corpus.py::test_synth_timestamps_are_monotonic_per_session PASSED [ 42%]
+tests/test_trace_corpus.py::test_committed_corpus_is_60_sessions_20_each PASSED [ 50%]
+tests/test_trace_corpus.py::test_committed_corpus_contains_no_text_field PASSED [ 57%]
+tests/test_trace_corpus.py::test_corpus_stats_csv_is_committed_with_coverage PASSED [ 64%]
+tests/test_replay_determinism.py::test_replay_is_byte_identical_across_processes PASSED [ 71%]
+tests/test_replay_determinism.py::test_fresh_run_matches_committed_golden PASSED [ 78%]
+tests/test_replay_determinism.py::test_committed_matrix_matches_golden PASSED [ 85%]
+tests/test_replay_determinism.py::test_corpus_regeneration_is_byte_identical PASSED [ 92%]
+tests/test_replay_determinism.py::test_score_is_pure PASSED              [100%]
+
+============================= 14 passed in 6.74s ==============================
+```
+
+### Deliberate red — golden baseline edited by one count
+
+`bench/baselines/strategy_matrix-golden.csv` had `sticky,720,663` changed to
+`sticky,720,662`; the gate fired on the byte compare:
+
+```
+$ uv run python -m scripts.golden_compare
+golden-compare: strategy_matrix vs golden DRIFTED
+line 4: fresh='sticky,720,663,82.65,644240,532496,24032.40,59264.50' committed='sticky,720,662,82.65,644240,532496,24032.40,59264.50'
+golden-compare: committed strategy_matrix vs golden DRIFTED
+line 4: fresh='sticky,720,663,82.65,644240,532496,24032.40,59264.50' committed='sticky,720,662,82.65,644240,532496,24032.40,59264.50'
+golden-compare: corpus-v1 byte-identical
+golden-compare: corpus_stats byte-identical
+exit=1
+```
+
+Baseline restored byte-exactly from the regenerated matrix.
+
+### Green run — every artifact byte-identical
+
+```
+$ uv run python -m scripts.golden_compare
+golden-compare: strategy_matrix vs golden byte-identical
+golden-compare: committed strategy_matrix vs golden byte-identical
+golden-compare: corpus-v1 byte-identical
+golden-compare: corpus_stats byte-identical
+golden-compare: all artifacts byte-identical to committed baselines
+```
+
+### The committed artifacts
+
+- `traces/recorded/corpus-v1.jsonl` — 60 sessions / 720 turns, token IDs only.
+- `bench/data/corpus_stats.csv` — turns + token distribution + shared-prefix coverage.
+- `bench/data/strategy_matrix.csv` — four strategies, same corpus.
+- `bench/baselines/strategy_matrix-golden.csv` — the contract Prompt 9 compares against.
+
+Install determinism: `uv.lock` is committed with sha256 hashes and CI uses
+`uv sync --frozen`; the replay test sets `PYTHONHASHSEED=0` in both
+subprocesses and never re-tokenizes (the corpus is token IDs only).
+

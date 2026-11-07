@@ -1,0 +1,5 @@
+workload_type,n_sessions,n_turns,turns_per_session_mean,tokens_per_turn_p50,tokens_per_turn_p95,shared_prefix_sessions,shared_prefix_tokens_mean
+linear,20,240,12.00,944,2552,13,200.00
+superlinear,20,240,12.00,639,1289,11,200.00
+tool_call,20,240,12.00,816,1680,8,200.00
+all,60,720,12.00,768,2024,32,200.00
