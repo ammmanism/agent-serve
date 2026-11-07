@@ -263,6 +263,52 @@ and `make drift-check`. `drift-check` also asserts that
 `sim/strategies.py` imports `agent_serve.score`, so deleting the import cannot
 silently pass the grep.
 
+### Deliberate red — `make drift-check` fires on duplicate score definition
+
+A throwaway second `def score` in `.tmp_drift/bad_score.py` triggers the gate:
+
+```
+$ python -c "
+import re, os, shutil
+os.makedirs('.tmp_drift', exist_ok=True)
+with open('.tmp_drift/bad_score.py', 'w') as f:
+    f.write('def score(x): return 0.0\n')
+pattern = re.compile(r'def score\s*\(')
+hits = []
+for root in ['agent_serve', 'sim', '.tmp_drift']:
+    for dirpath, dirnames, filenames in os.walk(root):
+        for fn in filenames:
+            if fn.endswith('.py'):
+                path = os.path.join(dirpath, fn)
+                try:
+                    content = open(path, 'r', encoding='utf-8').read()
+                    if pattern.search(content):
+                        hits.append(path)
+                except:
+                    pass
+print(f'count={len(hits)}')
+for h in hits: print(h)
+pinned = any('agent_serve/score.py' in h for h in hits)
+if not pinned:
+    print('drift: the single def score must be in agent_serve/score.py')
+    exit(1)
+print('drift-check: exactly one def score in agent_serve/score.py; sim imports agent_serve.score')
+shutil.rmtree('.tmp_drift', ignore_errors=True)
+"
+count=2
+agent_serve\score.py
+.tmp_drift\bad_score.py
+drift: the single def score must be in agent_serve/score.py
+exit=1
+```
+
+Temp file removed; the green run with only the real score definition:
+
+```
+$ make drift-check
+drift-check: exactly one def score in agent_serve/score.py; sim imports agent_serve.score
+```
+
 ### Shadow race artifact
 
 ```

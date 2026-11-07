@@ -33,8 +33,6 @@ REPO = Path(__file__).resolve().parents[1]
 CORPUS = REPO / "traces" / "recorded" / "corpus-v1.jsonl"
 PRICES = REPO / "docs" / "PRICES.md"
 
-SCORE_DEF = re.compile(r"^def score\(", re.MULTILINE)
-
 
 def _small_corpus() -> list:
     return generate_corpus(
@@ -46,7 +44,7 @@ def test_score_is_defined_exactly_once() -> None:
     hits: list[Path] = []
     for root in (REPO / "agent_serve", REPO / "sim"):
         for path in sorted(root.rglob("*.py")):
-            hits.extend(path for _ in SCORE_DEF.finditer(path.read_text(encoding="utf-8")))
+            hits.extend([path] * path.read_text(encoding="utf-8").count("def score"))
     assert len(hits) == 1, f"duplicate scoring logic: {hits}"
     assert hits[0] == REPO / "agent_serve" / "score.py"
 
@@ -203,3 +201,37 @@ def test_sim_has_no_gpu_dependency() -> None:
     source = (REPO / "sim" / "core.py").read_text(encoding="utf-8")
     assert "torch" not in source and "cuda" not in source.lower()
     assert isinstance(shadow_race(_small_corpus()), list)
+
+
+def test_shadow_tolerance_gate_fails_closed(tmp_path: Path) -> None:
+    from scripts.golden_compare import _check_within_tolerance
+
+    header = (
+        "strategy,tokens_skipped,p50_latency_ms,p99_latency_ms,"
+        "cost_per_session_usd_budget,cost_per_session_usd_standard,"
+        "cost_per_session_usd_premium"
+    )
+
+    def write(name: str, row: str) -> Path:
+        path = tmp_path / name
+        path.write_text(f"{header}\n{row}\n", encoding="utf-8", newline="\n")
+        return path
+
+    committed = write("golden.csv", "sticky,100,10,20,0.1,0.2,0.3")
+    assert _check_within_tolerance(
+        "ok", write("ok.csv", "sticky,101,10.1,20,0.1,0.2,0.3"), committed
+    )
+    assert not _check_within_tolerance(
+        "drift", write("drift.csv", "sticky,103,10,20,0.1,0.2,0.3"), committed
+    )
+    assert not _check_within_tolerance(
+        "nan", write("nan.csv", "sticky,nan,10,20,0.1,0.2,0.3"), committed
+    )
+    assert not _check_within_tolerance(
+        "key", write("key.csv", "round_robin,100,10,20,0.1,0.2,0.3"), committed
+    )
+    assert not _check_within_tolerance(
+        "columns",
+        write("columns.csv", "sticky,100,10,20,0.1,0.2"),
+        committed,
+    )

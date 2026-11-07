@@ -91,7 +91,7 @@ The grep proof is a required check:
 
 ```
 $ grep -rn "def score" agent_serve/ sim/
-agent_serve/score.py:24:def score(candidate: RouteCandidate, ...) -> float:
+agent_serve/score.py:34:def score(candidate: RouteCandidate, ...) -> float:
 ```
 
 Calibration bounds, the two-engine runbook, and the honest **UNMEASURED** status

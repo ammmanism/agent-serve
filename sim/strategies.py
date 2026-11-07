@@ -2,8 +2,8 @@
 
 Every function has the shape ``fn(state, request) -> backend_id``. There is no
 scoring logic here: ``_choose`` builds a frozen ``RouteCandidate`` and calls
-``agent_serve.score.score`` — the single source of truth. Duplicate ``score``
-definitions fail CI (`grep -rn "^def score" agent_serve/ sim/`).
+``agent_serve.score.score`` — the single source of truth. A second score
+definition fails CI.
 """
 
 from __future__ import annotations
