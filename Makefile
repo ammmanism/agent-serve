@@ -5,7 +5,7 @@
 .PHONY: verify test lint typecheck no-claims nano-parity golden-compare \
         drift-check bench demo gif clean
 
-verify: test lint typecheck no-claims nano-parity golden-compare
+verify: test lint typecheck no-claims nano-parity golden-compare drift-check
 	@echo "verify: all gates green"
 
 test:
@@ -35,9 +35,12 @@ nano-parity:
 	done
 	@echo "nano-parity: byte-freeze, line budgets, and both demo outputs green"
 
-# sim output vs committed golden CSVs. Activates at P5 when sim lands.
+# sim output vs committed golden CSVs. Regenerates the corpus, the corpus
+# stats, and the strategy matrix in a temp dir, then byte-compares each with
+# the committed artifact. Activates the P6 corpus-v1 contract.
 golden-compare:
-	@echo "golden-compare: no sim outputs yet; sim vs bench/golden activates at P5"
+	uv run python -m replay.matrix
+	uv run python -m scripts.golden_compare
 
 # sim must import agent_serve.score — duplicated scoring logic is a CI failure.
 drift-check:

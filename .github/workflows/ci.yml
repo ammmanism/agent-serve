@@ -12,7 +12,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv python install 3.11
-      - run: uv sync --extra dev
+      # Deterministic install: uv.lock is committed with hashes, --frozen
+      # forbids resolution drift (the corpus replay depends on it).
+      - run: uv sync --frozen --extra dev
       - run: uv run pytest -m "not gpu" -q
 
   lint:
@@ -21,8 +23,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv python install 3.11
-      - run: uv sync --extra dev
+      - run: uv sync --frozen --extra dev
       - run: uv run ruff check .
+      - run: make drift-check
 
   typecheck:
     runs-on: ubuntu-latest
@@ -30,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv python install 3.11
-      - run: uv sync --extra dev
+      - run: uv sync --frozen --extra dev
       - run: uv run mypy
 
   no-claims-without-artifact:
@@ -39,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv python install 3.11
-      - run: uv sync --extra dev
+      - run: uv sync --frozen --extra dev
       - run: uv run python scripts/check_no_claims.py
 
   nano-parity:
@@ -48,11 +51,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv python install 3.11
-      - run: uv sync --extra dev
+      - run: uv sync --frozen --extra dev
       - run: make nano-parity
 
   golden-compare:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.11
+      - run: uv sync --frozen --extra dev
       - run: make golden-compare
