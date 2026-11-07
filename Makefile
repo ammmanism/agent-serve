@@ -35,27 +35,46 @@ nano-parity:
 	done
 	@echo "nano-parity: byte-freeze, line budgets, and both demo outputs green"
 
-# sim output vs committed golden CSVs. Regenerates the corpus, the corpus
-# stats, the strategy matrix, and the shadow race in a temp dir, then compares
-# each with the committed artifact: byte-identical for deterministic files,
-# within 2% for the numeric shadow race (the bench-regression contract).
+# sim output vs committed golden CSVs. Compares the committed artifacts
+# (byte-identical for deterministic files, within 2% for the numeric shadow
+# race) against their golden baselines. The comparator regenerates into a
+# temp dir internally; it does not overwrite bench/data/.
 golden-compare:
-	uv run python -m replay.matrix
-	uv run python -m sim.shadow
 	uv run python -m scripts.golden_compare
 
 # sim must import agent_serve.score — duplicated scoring logic is a CI failure.
+# The single def score MUST live in agent_serve/score.py (pinned by this gate).
 drift-check:
-	@count=$$(grep -rn --include='*.py' "def score" agent_serve/ sim/ | wc -l); \
-	if [ "$$count" -ne 1 ]; then \
-	  echo "drift: expected exactly one score definition under agent_serve/ and sim/, found $$count" >&2; \
-	  grep -rn --include='*.py' "def score" agent_serve/ sim/ >&2 || true; \
-	  exit 1; \
-	fi; \
-	grep -q "from agent_serve.score import" sim/strategies.py || { \
-	  echo "drift: sim/strategies.py must import agent_serve.score" >&2; exit 1; \
-	}; \
-	echo "drift-check: exactly one def score; sim imports agent_serve.score"
+	uv run python -c "
+import re, os, sys
+pattern = re.compile(r'def score\s*\(')
+hits = []
+for root in ['agent_serve', 'sim']:
+    for dirpath, dirnames, filenames in os.walk(root):
+        for fn in filenames:
+            if fn.endswith('.py'):
+                path = os.path.join(dirpath, fn)
+                try:
+                    content = open(path, 'r', encoding='utf-8').read()
+                    if pattern.search(content):
+                        hits.append(path)
+                except Exception as e:
+                    print(f'error reading {path}: {e}', file=sys.stderr)
+                    sys.exit(1)
+if len(hits) != 1:
+    print(f'drift: expected exactly one score definition under agent_serve/ and sim/, found {len(hits)}', file=sys.stderr)
+    for h in hits: print(h, file=sys.stderr)
+    sys.exit(1)
+if not any(os.path.normpath(h) == os.path.normpath('agent_serve/score.py') for h in hits):
+    print('drift: the single def score must be in agent_serve/score.py', file=sys.stderr)
+    sys.exit(1)
+# Check import
+with open('sim/strategies.py', 'r', encoding='utf-8') as f:
+    if 'from agent_serve.score import' not in f.read():
+        print('drift: sim/strategies.py must import agent_serve.score', file=sys.stderr)
+        sys.exit(1)
+print('drift-check: exactly one def score in agent_serve/score.py; sim imports agent_serve.score')
+"
 
 bench:
 	uv run python bench/run_suite.py --concurrency 1 --isl 128 --osl 32
