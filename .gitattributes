@@ -1,0 +1,4 @@
+# Corpus artifacts are compared byte-for-byte by the determinism gate.
+# Pin them to LF everywhere so Windows checkouts and Linux CI agree.
+*.csv text eol=lf
+*.jsonl text eol=lf
