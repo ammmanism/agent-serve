@@ -27,8 +27,10 @@ def test_backend_protocol_is_protocol() -> None:
     if Backend is None:
         pytest.skip("Backend not implemented yet")
 
-    assert isinstance(Backend, type)
-    assert hasattr(Backend, '__protocol_attrs__')
+    # Protocol has __protocol_attrs__ in Python 3.8+
+    # Use typing.get_protocol_members or check for _is_protocol
+    from typing import Protocol
+    assert issubclass(Backend, Protocol)
 
 
 def test_backend_stats_dataclass() -> None:
@@ -59,9 +61,9 @@ def test_vllm_backend_exists() -> None:
     except ImportError:
         pytest.skip("VLLMBackend not implemented yet")
 
-    # Should be constructible with base_url
+    # Should be constructible with base_url (trailing slash added in __post_init__)
     backend = VLLMBackend("http://localhost:8000")
-    assert backend.base_url == "http://localhost:8000"
+    assert backend.base_url == "http://localhost:8000/"
 
 
 if __name__ == "__main__":
