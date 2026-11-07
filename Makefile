@@ -36,20 +36,26 @@ nano-parity:
 	@echo "nano-parity: byte-freeze, line budgets, and both demo outputs green"
 
 # sim output vs committed golden CSVs. Regenerates the corpus, the corpus
-# stats, and the strategy matrix in a temp dir, then byte-compares each with
-# the committed artifact. Activates the P6 corpus-v1 contract.
+# stats, the strategy matrix, and the shadow race in a temp dir, then compares
+# each with the committed artifact: byte-identical for deterministic files,
+# within 2% for the numeric shadow race (the bench-regression contract).
 golden-compare:
 	uv run python -m replay.matrix
+	uv run python -m sim.shadow
 	uv run python -m scripts.golden_compare
 
 # sim must import agent_serve.score — duplicated scoring logic is a CI failure.
 drift-check:
-	@for f in sim/score.py sim/sim.py; do \
-	  if [ -f "$$f" ]; then \
-	    grep -q "agent_serve.score" "$$f" || { echo "drift: $$f must import agent_serve.score" >&2; exit 1; }; \
-	  fi; \
-	done
-	@echo "drift-check: sim must import agent_serve.score"
+	@count=$$(grep -rnE "^def score\(" agent_serve/ sim/ | wc -l); \
+	if [ "$$count" -ne 1 ]; then \
+	  echo "drift: expected exactly one def score under agent_serve/ and sim/, found $$count" >&2; \
+	  grep -rn "def score" agent_serve/ sim/ >&2 || true; \
+	  exit 1; \
+	fi; \
+	grep -q "from agent_serve.score import" sim/strategies.py || { \
+	  echo "drift: sim/strategies.py must import agent_serve.score" >&2; exit 1; \
+	}; \
+	echo "drift-check: exactly one def score; sim imports agent_serve.score"
 
 bench:
 	uv run python bench/run_suite.py --concurrency 1 --isl 128 --osl 32

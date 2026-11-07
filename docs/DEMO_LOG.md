@@ -8,6 +8,7 @@ verdict are recorded here once per gate.
 | ---- | ---- | ----- |
 | 2026-11-03 | no-claims-without-artifact (self-test commit c9ded2a) | job failed exactly on the unbacked claim — run https://github.com/ammmanism/agent-serve/actions/runs/41587979272/job/125757820029 |
 | 2026-11-07 | golden-compare + corpus determinism (RFC 005, `feat/trace-corpus-determinism`) | golden baseline edited by one count -> gate exits 1 (below); red-first determinism commit `7a43e58` |
+| 2026-11-07 | one-`def score` drift gate + 2% shadow bench-regression (RFC 006, `feat/simulator-shadow-race`) | red-first contract commit `1cebb4b` -> collection error (below); baseline pushed 2.91% -> tolerance gate exits 1 (below) |
 
 Local reproduction output (commit c9ded2a):
 
@@ -218,4 +219,126 @@ golden-compare: all artifacts byte-identical to committed baselines
 Install determinism: `uv.lock` is committed with sha256 hashes and CI uses
 `uv sync --frozen`; the replay test sets `PYTHONHASHSEED=0` in both
 subprocesses and never re-tokenizes (the corpus is token IDs only).
+
+## Simulator + shadow racing gates (RFC 006, branch `feat/simulator-shadow-race`)
+
+### Red run — contract tests committed before implementation
+
+Commit `1cebb4b` contains only the contract tests. Re-run from a clean worktree
+at that commit:
+
+```
+$ python -m pytest tests/test_sim.py -q
+=================================== ERRORS ====================================
+_____________________ ERROR collecting tests/test_sim.py ______________________
+ImportError while importing test module '...\tests\test_sim.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests\test_sim.py:23: in <module>
+    from sim.calibrate import calibrate, error_pct, predicted_prefill_ms, write_calibration_csv
+E   ModuleNotFoundError: No module named 'sim.calibrate'
+=========================== short test summary info ===========================
+ERROR tests/test_sim.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 1.52s
+```
+
+### Green run — 13 contract tests
+
+```
+$ uv run pytest tests/test_sim.py -q
+.............                                                            [100%]
+13 passed in 4.77s
+```
+
+### Grep proof — one `def score` under `agent_serve/` and `sim/`
+
+```
+$ git grep -n "def score" -- agent_serve sim
+agent_serve/score.py:34:def score(
+```
+
+A second definition fails both `tests/test_sim.py::test_score_is_defined_exactly_once`
+and `make drift-check`. `drift-check` also asserts that
+`sim/strategies.py` imports `agent_serve.score`, so deleting the import cannot
+silently pass the grep.
+
+### Shadow race artifact
+
+```
+$ uv run python -m sim.shadow
+shadow: 720 arrivals x 4 strategies -> bench\data\shadow_race.csv
+```
+
+```
+strategy,tokens_skipped,p50_latency_ms,p99_latency_ms,cost_per_session_usd_budget,cost_per_session_usd_standard,cost_per_session_usd_premium
+round_robin,335457,21937.50,60327.00,0.00123276,0.02054596,0.02695915
+least_loaded,331978,22051.50,58986.50,0.00124145,0.02069092,0.02713310
+sticky,532496,22509.50,59264.50,0.00074016,0.01233600,0.01710720
+sticky_prefix,501138,22254.50,61312.00,0.00081855,0.01364258,0.01867510
+```
+
+Every strategy saw the same 720 arrivals; the test asserts identical timelines.
+`sticky` skips the most prompt tokens on this corpus; the cost columns are
+priced from `docs/PRICES.md` at run time, not from constants.
+
+`bench/baselines/shadow_race-golden.csv` is the byte-identical contract copy.
+
+### 100x scale on CPU
+
+```
+$ uv run python -m sim.run_scale
+scale: 72000 turns (100x) x 4 strategies in 60.8s CPU -> bench\data\scale_100x.csv
+```
+
+```
+strategy,sessions,turns,tokens_skipped,p50_latency_ms,p99_latency_ms,cpu_seconds
+round_robin,6000,72000,64115217,2603650.50,5531328.00,60.759
+least_loaded,6000,72000,63626245,2615488.50,5182839.00,60.759
+sticky,6000,72000,64312256,2612597.50,5307430.00,60.759
+sticky_prefix,6000,72000,64029004,2614332.50,5311528.50,60.759
+```
+
+No GPU speedup is claimed: `cpu_seconds` is the measured race and the GPU side
+was not measured. The reuse columns saturate because 100x copies are literal
+duplicates; this artifact is a CPU-cost artifact, not a cache result.
+
+### Deliberate red — shadow baseline pushed 2.91% off
+
+`bench/baselines/shadow_race-golden.csv` had `sticky,532496` changed to
+`sticky,548471` (2.91% high). The 2% bench-regression tolerance fired:
+
+```
+$ uv run python -m scripts.golden_compare
+golden-compare: strategy_matrix vs golden byte-identical
+golden-compare: committed strategy_matrix vs golden byte-identical
+golden-compare: shadow_race DRIFTED line 4 tokens_skipped: fresh=532496.0 committed=548471.0 deviation=2.91%
+golden-compare: committed shadow_race DRIFTED line 4 tokens_skipped: fresh=532496.0 committed=548471.0 deviation=2.91%
+golden-compare: corpus-v1 byte-identical
+golden-compare: corpus_stats byte-identical
+exit=1
+```
+
+Baseline restored byte-exactly; the green run:
+
+```
+$ uv run python -m scripts.golden_compare
+golden-compare: strategy_matrix vs golden byte-identical
+golden-compare: committed strategy_matrix vs golden byte-identical
+golden-compare: shadow_race within 2% of golden (worst deviation 0.0000%)
+golden-compare: committed shadow_race within 2% of golden (worst deviation 0.0000%)
+golden-compare: corpus-v1 byte-identical
+golden-compare: corpus_stats byte-identical
+golden-compare: all artifacts byte-identical or within 2% of committed baselines
+```
+
+### Calibration status: UNMEASURED (by rule, not by omission)
+
+No `bench/data/calibration.csv` is committed, so no accuracy percentage is
+claimed. `sim/calibrate.py` measures any OpenAI-compatible endpoint; the
+two-engine runbook is `colab/calibrate.ipynb` (vLLM + SGLang on one GPU). The
+acceptance bounds live in `sim/README.md`; the harness and error math are
+tested locally against a mock engine. The real-engine run is the remaining
+open item, and its artifact will be the evidence.
+
 

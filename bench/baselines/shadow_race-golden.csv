@@ -1,0 +1,5 @@
+strategy,tokens_skipped,p50_latency_ms,p99_latency_ms,cost_per_session_usd_budget,cost_per_session_usd_standard,cost_per_session_usd_premium
+round_robin,335457,21937.50,60327.00,0.00123276,0.02054596,0.02695915
+least_loaded,331978,22051.50,58986.50,0.00124145,0.02069092,0.02713310
+sticky,532496,22509.50,59264.50,0.00074016,0.01233600,0.01710720
+sticky_prefix,501138,22254.50,61312.00,0.00081855,0.01364258,0.01867510

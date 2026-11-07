@@ -28,6 +28,7 @@ failed is assumed broken.*
 | 4 | [#9](https://github.com/ammmanism/agent-serve/pull/9) | [`v0.2.1-queueing`](https://github.com/ammmanism/agent-serve/releases/tag/v0.2.1-queueing) | EDF queue with SLO shedding, injected clock (no real sleeps), and the first committed sweep: [`bench/data/queue_sweep.csv`](bench/data/queue_sweep.csv) |
 | 5 | [#10](https://github.com/ammmanism/agent-serve/pull/10) | [`v0.3.0-cache-truth`](https://github.com/ammmanism/agent-serve/releases/tag/v0.3.0-cache-truth) | exporter-fed cache truth: the router cross-checks its own `tokens_skipped` against the engine's `prefix_cache_hits` and distrusts itself beyond 1% |
 | 6 | [#11](https://github.com/ammmanism/agent-serve/pull/11) | [`v0.4.0-corpus-v1`](https://github.com/ammmanism/agent-serve/releases/tag/v0.4.0-corpus-v1) | anonymized corpus + deterministic replay + committed golden baseline: a stranger can clone and reproduce the numbers byte-for-byte |
+| 7 | [#12](https://github.com/ammmanism/agent-serve/pull/12) | [`v0.5.0-simulator`](https://github.com/ammmanism/agent-serve/releases/tag/v0.5.0-simulator) | discrete-event simulator + shadow racing on identical traffic; the sim imports the production `score()`, and `grep -rn "def score"` is the CI gate against a second implementation |
 
 ## The corpus is the artifact, the baseline is the contract
 
@@ -67,19 +68,52 @@ The matrix makes the thesis measurable: on corpus-v1, session-affine routing
 Latency in this stub is synthetic; it is a routing-signal artifact, not a
 hardware claim.
 
+## Shadow racing: identical traffic, independent pools, one score
+
+[`sim/shadow.py`](sim/shadow.py) drives four strategies in lockstep over the
+same ordered arrivals. Every strategy receives the same request and timestamp
+and owns an independent backend pool and prefix index, so one strategy's cache
+hit cannot warm another's state. Fairness is structural, and the test asserts
+that the four arrival timelines are identical.
+
+![shadow race on corpus-v1](docs/assets/shadow_race_tokens.png)
+
+The artifact is [`bench/data/shadow_race.csv`](bench/data/shadow_race.csv):
+tokens skipped, p50/p99 service time, and `$/session` at three price points read
+from [`docs/PRICES.md`](docs/PRICES.md) at run time. Prices are data, not code —
+change a row, rerun, and the CSV changes. The golden copy is
+[`bench/baselines/shadow_race-golden.csv`](bench/baselines/shadow_race-golden.csv);
+`bench-regression` fails when any numeric column deviates by more than 2%.
+
+**Zero duplication is the point.** `sim/strategies.py` imports
+`agent_serve.score.score`; there is no second scoring implementation to drift.
+The grep proof is a required check:
+
+```
+$ grep -rn "def score" agent_serve/ sim/
+agent_serve/score.py:24:def score(candidate: RouteCandidate, ...) -> float:
+```
+
+Calibration bounds, the two-engine runbook, and the honest **UNMEASURED** status
+live in [`sim/README.md`](sim/README.md). A simulator without calibration error
+bounds is a video game, not a benchmark — so the repo ships the bounds and the
+Colab harness, and refuses to invent the number
+([`colab/calibrate.ipynb`](colab/calibrate.ipynb)).
+
 ## Where the interesting parts live
 
 | Path | One-liner |
 | ---- | --------- |
 | `agent_serve/consistent_hash.py` | bounded-load ring (Google CHBL) with vnode digests, walk-under-slack, duplicate/collision guards |
 | `agent_serve/prefix_index.py` | per-instance radix tree: longest-prefix lookup, LRU token budget with real eviction, epoch invalidation, + `chain_block_hashes` replicating the engine's parent-chained hash |
-| `agent_serve/score.py` | the pure routing score — no I/O, no globals; the replay imports it instead of duplicating it |
-| `traces/` · `replay/` · `sim/` | anonymized corpus generator + recorder, deterministic replay matrix, and the stub event loop that seeds the next sim |
-| `bench/data/` · `bench/baselines/` | the artifacts: queue sweep, corpus stats, strategy matrix, and the golden baseline |
+| `agent_serve/score.py` | the pure routing score — no I/O, no globals; the replay and the simulator import it instead of duplicating it |
+| `traces/` · `replay/` · `sim/` | anonymized corpus generator + recorder, deterministic replay matrix, and the discrete-event shadow-race simulator |
+| `sim/core.py` · `sim/shadow.py` | heapq event loop with an injected clock, lockstep racing over one shared arrival stream |
+| `bench/data/` · `bench/baselines/` | the artifacts: queue sweep, corpus stats, strategy matrix, shadow race, 100x scale, and their golden baselines |
 | `nano/nano_router.py` | the frozen idea-grade snapshot the core was extracted from (`scripts/freeze_nano.py` keeps it byte-true) |
 | `rfc/001-nano-router.md` · `rfc/002-prefix-index.md` | design docs including the *contradiction the task brief itself couldn't survive* (see next section) |
-| [`tests/`](tests/) — `test_consistent_hash` · `test_nano_parity` · `test_prefix_index` · `test_apc_compat` | Hypothesis properties, 10k-input nano parity, engine hash-identity gate at {16, 32} |
-| `colab/test_apc_compat.ipynb` | the runbook that ran the engine-identity gate on Colab (heavy compute policy: never on the dev laptop) |
+| [`tests/`](tests/) — `test_consistent_hash` · `test_nano_parity` · `test_prefix_index` · `test_apc_compat` · `test_sim` | Hypothesis properties, 10k-input nano parity, engine hash-identity gate at {16, 32}, shadow-race fairness and the one-`def score` gate |
+| `colab/test_apc_compat.ipynb` · `colab/calibrate.ipynb` | the runbooks that run engine-identity and two-engine calibration on Colab (heavy compute policy: never on the dev laptop) |
 
 ## The source-over-prompt contradiction (and why it's a feature)
 
@@ -100,13 +134,15 @@ instead of silently invalidating it.
 
 `test` · `lint` (ruff) · `typecheck` (mypy) · `no-claims-without-artifact` ·
 `nano-parity` (byte-freeze + line budgets) · `golden-compare` ·
-`bench-regression` — the last two now run real byte comparisons:
-`make golden-compare` regenerates the corpus, its stats, and the strategy
-matrix, then compares every artifact with its committed baseline.
+`bench-regression` — the last two run real comparisons:
+`make golden-compare` regenerates the corpus, its stats, the strategy matrix,
+and the shadow race, byte-compares the deterministic artifacts, and fails when
+a shadow-race number deviates from its golden baseline by more than 2%.
 
 ## Status
 
 Engine pin: `vllm==0.20.2` (extra `apc`; Windows-viable line, identity gate
-runs on Colab by design). Roadmap in queue: first-party KV-event consumption →
-the real `sim/` event loop on top of the corpus → router-core session map on
-top of the prefix index.
+runs on Colab by design). The simulator and shadow-race layer is in
+(`v0.5.0-simulator`); the open item is the two-engine calibration run that turns
+`sim/README.md`'s acceptance bounds into measured error. Next: router-core
+session map on top of the prefix index.

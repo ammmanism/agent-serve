@@ -1,26 +1,27 @@
-"""Strategy matrix replay (RFC 005).
+"""Strategy matrix replay (RFC 005/006).
 
 Reads ONLY the committed token-ID corpus and replays it under four routing
-strategies. The output CSV is byte-reproducible: same corpus + same seed +
-PYTHONHASHSEED=0 -> identical bytes.
-
-This is the seed of the Prompt 7 event loop: it deliberately imports the
-scoring function from ``agent_serve.score`` instead of re-implementing it.
+strategies. The event loop and strategy wrappers live in ``sim/``; scoring is
+imported from ``agent_serve.score`` and is never re-implemented.
 """
 
 from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
-from sim.sim import STRATEGIES, SimConfig, StrategyResult, run_strategy
+from sim.core import SimConfig, Simulator, percentile
+from sim.strategies import REGISTRY
 from traces.corpus import load_jsonl
 from traces.schema import TurnRecord
 
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_CORPUS = REPO / "traces" / "recorded" / "corpus-v1.jsonl"
 DEFAULT_OUT = REPO / "bench" / "data" / "strategy_matrix.csv"
+
+STRATEGIES: tuple[str, ...] = ("round_robin", "least_loaded", "sticky", "sticky_prefix")
 
 MATRIX_COLUMNS = (
     "strategy",
@@ -32,6 +33,37 @@ MATRIX_COLUMNS = (
     "mean_latency_ms",
     "p99_latency_ms",
 )
+
+
+@dataclass(frozen=True)
+class StrategyResult:
+    """Aggregate outcome of replaying the corpus under one strategy."""
+
+    strategy: str
+    requests: int
+    cache_hit_requests: int
+    tokens_total: int
+    tokens_skipped: int
+    mean_latency_ms: float
+    p99_latency_ms: float
+
+
+def run_strategy(
+    strategy: str,
+    records: list[TurnRecord],
+    config: SimConfig | None = None,
+) -> StrategyResult:
+    """Replay ``records`` under ``strategy`` with a fresh deterministic state."""
+    outcome = Simulator(REGISTRY[strategy], config).run(records)
+    return StrategyResult(
+        strategy=strategy,
+        requests=outcome.requests,
+        cache_hit_requests=outcome.cache_hit_requests,
+        tokens_total=outcome.tokens_total,
+        tokens_skipped=outcome.tokens_skipped,
+        mean_latency_ms=outcome.mean_latency_ms,
+        p99_latency_ms=percentile(outcome.latencies_ms, 99),
+    )
 
 
 def build_matrix(
