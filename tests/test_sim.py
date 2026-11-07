@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from sim.calibrate import calibrate, error_pct, predicted_prefill_ms, write_calibration_csv
-from sim.core import ManualClock, Request, SimConfig, Simulator
+from sim.core import ManualClock, SimConfig, Simulator
 from sim.prices import PRICE_CLASSES, load_prices
 from sim.run_scale import scale_records, write_scale_csv
 from sim.shadow import SHADOW_COLUMNS, shadow_race, write_shadow_csv
@@ -130,8 +130,8 @@ def test_prices_are_data_not_code(tmp_path: Path) -> None:
     base = shadow_race(_small_corpus(), prices_path=PRICES)
     twice = shadow_race(_small_corpus(), prices_path=doubled(PRICES))
     for a, b in zip(base, twice, strict=True):
-        assert a.costs == pytest.approx({k: v * 2 for k, v in b.costs.items()})
-
+        # `twice` has doubled prices, so its costs must be double the base run.
+        assert b.costs == pytest.approx({k: v * 2 for k, v in a.costs.items()})
     assert "no price constants" in (REPO / "sim" / "README.md").read_text(encoding="utf-8")
 
 

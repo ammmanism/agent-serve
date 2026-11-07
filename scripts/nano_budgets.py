@@ -17,6 +17,7 @@ BUDGETS: dict[str, int] = {
     "nano_router.py": 200,
     "nano_queue_externality.py": 120,
     "nano_queue.py": 215,
+    "nano_sim.py": 175,
 }
 
 DEFAULT = 120

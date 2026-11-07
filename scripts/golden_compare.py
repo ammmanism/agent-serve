@@ -12,11 +12,13 @@ fails the gate.
 
 from __future__ import annotations
 
+import csv
 import filecmp
 import tempfile
 from pathlib import Path
 
 from replay.matrix import build_matrix, write_matrix
+from sim.shadow import shadow_race, write_shadow_csv
 from traces.corpus import load_jsonl, stats_rows, write_jsonl, write_stats_csv
 from traces.synth import SynthConfig, generate_corpus
 
@@ -25,6 +27,9 @@ CORPUS = REPO / "traces" / "recorded" / "corpus-v1.jsonl"
 MATRIX = REPO / "bench" / "data" / "strategy_matrix.csv"
 STATS = REPO / "bench" / "data" / "corpus_stats.csv"
 GOLDEN = REPO / "bench" / "baselines" / "strategy_matrix-golden.csv"
+SHADOW = REPO / "bench" / "data" / "shadow_race.csv"
+SHADOW_GOLDEN = REPO / "bench" / "baselines" / "shadow_race-golden.csv"
+SHADOW_TOLERANCE = 0.02  # 2% max relative deviation, per bench-regression contract
 
 
 def _first_diff(left: Path, right: Path) -> str:
@@ -45,6 +50,54 @@ def _check(label: str, fresh: Path, committed: Path) -> bool:
     return False
 
 
+def _check_within_tolerance(
+    label: str,
+    fresh: Path,
+    committed: Path,
+    tolerance: float = SHADOW_TOLERANCE,
+) -> bool:
+    """Numeric artifacts: key columns exact, every number within ``tolerance``."""
+    keys = ("strategy",)
+    with fresh.open(encoding="utf-8", newline="") as fh:
+        fresh_rows = list(csv.DictReader(fh))
+    with committed.open(encoding="utf-8", newline="") as fh:
+        committed_rows = list(csv.DictReader(fh))
+    if len(fresh_rows) != len(committed_rows):
+        print(
+            f"golden-compare: {label} DRIFTED "
+            f"({len(fresh_rows)} fresh rows vs {len(committed_rows)} committed)"
+        )
+        return False
+
+    worst = 0.0
+    for number, (a, b) in enumerate(zip(fresh_rows, committed_rows, strict=True), start=2):
+        for key in keys:
+            if a[key] != b[key]:
+                print(
+                    f"golden-compare: {label} DRIFTED line {number}: "
+                    f"{key} fresh={a[key]!r} committed={b[key]!r}"
+                )
+                return False
+        for column, committed_value in b.items():
+            if column in keys:
+                continue
+            fresh_value = float(a[column])
+            base = float(committed_value)
+            deviation = abs(fresh_value - base) / max(abs(base), 1e-12)
+            worst = max(worst, deviation)
+            if deviation > tolerance:
+                print(
+                    f"golden-compare: {label} DRIFTED line {number} {column}: "
+                    f"fresh={fresh_value} committed={base} deviation={deviation:.2%}"
+                )
+                return False
+    print(
+        f"golden-compare: {label} within {tolerance:.0%} of golden "
+        f"(worst deviation {worst:.4%})"
+    )
+    return True
+
+
 def main() -> int:
     records = load_jsonl(CORPUS)
     ok = True
@@ -56,6 +109,11 @@ def main() -> int:
         ok &= _check("strategy_matrix vs golden", fresh_matrix, GOLDEN)
         ok &= _check("committed strategy_matrix vs golden", MATRIX, GOLDEN)
 
+        fresh_shadow = tmpdir / "shadow_race.csv"
+        write_shadow_csv(fresh_shadow, shadow_race(records))
+        ok &= _check_within_tolerance("shadow_race", fresh_shadow, SHADOW_GOLDEN)
+        ok &= _check_within_tolerance("committed shadow_race", SHADOW, SHADOW_GOLDEN)
+
         fresh_corpus = tmpdir / "corpus-v1.jsonl"
         fresh_stats = tmpdir / "corpus_stats.csv"
         regenerated = generate_corpus(SynthConfig())
@@ -66,7 +124,7 @@ def main() -> int:
 
     if not ok:
         return 1
-    print("golden-compare: all artifacts byte-identical to committed baselines")
+    print("golden-compare: all artifacts byte-identical or within 2% of committed baselines")
     return 0
 
 
