@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software or corpus, please cite it."
+authors:
+  - family-names: "agent-serve authors"
+    given-names: ""
+title: "agent-serve: session-aware routing for agentic LLM workloads"
+version: "1.0.0"
+date-released: "2026-11-08"
+license: "MIT"
+url: "https://github.com/ammmanism/agent-serve"
+keywords:
+  - "llm-serving"
+  - "routing"
+  - "kv-cache"
+  - "queueing"
+  - "prefix-caching"
+  - "agentic-workloads"
+  - "deterministic-replay"
+  - "benchmark"
