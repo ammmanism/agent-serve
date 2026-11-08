@@ -61,7 +61,8 @@ check_untyped_defs = true
 [mypy-opentelemetry]
 ignore_missing_imports = true
 
-[mypy-plot*]
+[[tool.mypy.overrides]]
+module = "plot*"
 ignore_missing_imports = true
 
 [dependency-groups]
