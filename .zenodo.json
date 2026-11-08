@@ -1,0 +1,36 @@
+{
+  "title": "agent-serve: session-aware routing for agentic LLM workloads",
+  "description": "Cache affinity and load balancing are the same queueing problem, viewed through different clocks. This repo makes that equivalence executable — the router consumes first-party KV events from its own engine, so cache truth is verified, not scraped. The corpus is 60 sessions / 720 turns across three workload families (linear growth, context-bloat, tool-call branching). Every record is {version, session_id, turn, token_ids, timestamp, workload_type} — no text field, by construction. Deterministic replay with committed golden baselines; evidence-gated claims (no CSV, no claim).",
+  "creators": [
+    {
+      "name": "agent-serve authors",
+      "affiliation": "Independent"
+    }
+  ],
+  "keywords": [
+    "llm-serving",
+    "routing",
+    "kv-cache",
+    "queueing",
+    "prefix-caching",
+    "agentic-workloads",
+    "deterministic-replay",
+    "benchmark"
+  ],
+  "license": "MIT",
+  "upload_type": "software",
+  "version": "1.0.0",
+  "publication_date": "2026-11-08",
+  "related_identifiers": [
+    {
+      "relation": "isSupplementTo",
+      "identifier": "https://github.com/ammmanism/agent-serve",
+      "identifier_type": "URL"
+    }
+  ],
+  "references": [
+    "Google CHBL (Consistent Hashing with Bounded Loads)",
+    "vLLM prefix caching",
+    "EDF scheduling with SLO shedding"
+  ]
+}

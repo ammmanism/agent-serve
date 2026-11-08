@@ -1,0 +1,7 @@
+strategy,failure_mode,trigger_condition,measured_cost,mitigation,evidence_csv,cost_value,cost_unit
+sticky,hot_spotting,one session > 40% traffic,p99_ttft degradation from scale_100x.csv,CHBL bounded loads,scale_100x.csv,223898.0,p99_latency_ms
+sticky,session_migration,backend dies mid-session,re-prefill tokens from shadow_race.csv,weighted sticky (future),shadow_race.csv,197039,tokens_reprefill
+sticky_prefix,index_staleness,eviction before scrape,stale_hits from export divergence logs,epoch bump on drop,queue_sweep.csv (as proxy),not measured,stale_hit_rate
+round_robin,cache_inefficiency,high prefix reuse potential,tokens_skipped gap vs sticky,sticky routing,shadow_race.csv,197039,tokens_not_skipped
+least_loaded,affinity_ignorance,high prefix reuse potential,tokens_skipped gap vs sticky,sticky routing,shadow_race.csv,200518,tokens_not_skipped
+sticky_prefix,migration_under_load,load outweighs prefix credit,tokens_skipped gap vs sticky,tune prefix_weight,shadow_race.csv,31358,tokens_not_skipped
