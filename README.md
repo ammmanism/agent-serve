@@ -4,6 +4,7 @@
 [![checks](https://img.shields.io/badge/required_checks-7-2ea44f)](https://github.com/ammmanism/agent-serve/blob/main/.github/rulesets/main.json)
 [![python](https://img.shields.io/badge/python-3.11%2B-3776ab)](pyproject.toml)
 [![evidence](https://img.shields.io/badge/claims-evidence--gated-8a2be2)](docs/DEMO_LOG.md)
+[![DOI](https://img.shields.io/badge/DOI-pending-lightgrey)](https://doi.org/)
 
 Session-aware LLM router for agentic workloads.
 
