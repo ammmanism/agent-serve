@@ -1,0 +1,9 @@
+engine,model,metric,prompt_tokens,simulated_mean,actual_mean,error_pct,n_requests,notes
+vllm,Qwen/Qwen2.5-0.5B-Instruct,prefill_time_ms,128,64.0,not measured,not measured,10,Awaiting Colab run
+vllm,Qwen/Qwen2.5-0.5B-Instruct,prefill_time_ms,512,256.0,not measured,not measured,10,Awaiting Colab run
+vllm,Qwen/Qwen2.5-0.5B-Instruct,prefill_time_ms,2048,1024.0,not measured,not measured,10,Awaiting Colab run
+vllm,Qwen/Qwen2.5-0.5B-Instruct,decode_time_ms,128,32.0,not measured,not measured,10,Awaiting Colab run
+vllm,Qwen/Qwen2.5-0.5B-Instruct,ttft_ms,128,64.0,not measured,not measured,10,TTFT = prefill only in sim
+openai_compat,gpt-3.5-turbo,prefill_time_ms,128,64.0,not measured,not measured,10,Awaiting API calibration run
+openai_compat,gpt-3.5-turbo,prefill_time_ms,512,256.0,not measured,not measured,10,Awaiting API calibration run
+openai_compat,gpt-3.5-turbo,prefill_time_ms,2048,1024.0,not measured,not measured,10,Awaiting API calibration run
