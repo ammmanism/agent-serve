@@ -53,21 +53,21 @@ EXCLUDE_FILES = {"DEMO_LOG.md"}  # DEMO_LOG has raw command output with numbers
 
 def is_excluded_claim(line: str) -> bool:
     """Check if a line should be excluded from claim detection."""
-    line_stripped = line.strip()
-    
+    line.strip()
+
     # Check exclude patterns
     for pattern in EXCLUDE_PATTERNS:
         if pattern.search(line):
             return True
-    
+
     # Check if the line is a badge URL or version
     if re.search(r"shields\.io|badge", line, re.IGNORECASE):
         return True
-    
+
     # If the line is a table row, it's likely to have inline citations
     if line.strip().startswith("|") and "|" in line:
         return True
-    
+
     # Exclude patterns for specific files/lines that are not claims needing CSV citations
     if any(p in line for p in [
         "2x vLLM",  # docker-compose config reference
@@ -84,7 +84,7 @@ def is_excluded_claim(line: str) -> bool:
         "40% traffic",  # documented threshold
     ]):
         return True
-    
+
     return False
 
 
