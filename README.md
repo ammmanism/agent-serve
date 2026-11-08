@@ -79,6 +79,18 @@ that the four arrival timelines are identical.
 
 ![shadow race on corpus-v1](docs/assets/shadow_race_tokens.png)
 
+![tokens skipped divergence](docs/figures/tokens_skipped_divergence.png)
+
+![money table](docs/figures/money_table.png)
+
+![queue crossover](docs/figures/queue_crossover.png)
+
+![failure modes](docs/figures/failure_modes.png)
+
+![sim calibration](docs/figures/sim_calibration.png)
+
+![hit rate by turn](docs/figures/hit_rate_by_turn.png)
+
 The artifact is [`bench/data/shadow_race.csv`](bench/data/shadow_race.csv):
 tokens skipped, p50/p99 service time, and `$/session` at three price points read
 from [`docs/PRICES.md`](docs/PRICES.md) at run time. Prices are data, not code —
