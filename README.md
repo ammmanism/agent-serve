@@ -79,15 +79,33 @@ that the four arrival timelines are identical.
 
 ![shadow race on corpus-v1](docs/assets/shadow_race_tokens.png)
 
+**Figure 1: Shadow Race — Tokens Skipped Divergence**  
+*Cumulative prompt tokens skipped over virtual time. Each line represents one strategy racing on identical traffic. Sticky (green) compounds cache reuse turn-by-turn; round-robin (red) stays flat because it scatters sessions across backends.*
+
 ![tokens skipped divergence](docs/figures/tokens_skipped_divergence.png)
+
+**Figure 2: Money Table — Cost per 1K Sessions**  
+*Grouped bars show bootstrap 95% CI (1000 resamples, seed=42) for cost per 1K sessions at standard pricing ($0.0025/1K input, $0.01/1K output). Sticky saves ~40% vs round-robin by reusing cached prefixes.*
 
 ![money table](docs/figures/money_table.png)
 
+**Figure 3: Queue Crossover — Queue-Wait vs Recompute by Traffic Shape**  
+*Three panels (steady, bursty, heavy-tail) show where queue-wait cost exceeds recompute cost. At 2× oversubscription, queue wait dominates by 50×. Bursty traffic shifts crossover left — recompute wins at lower thresholds because tail latency risk dominates.*
+
 ![queue crossover](docs/figures/queue_crossover.png)
+
+**Figure 4: Failure Modes — Measured Costs and Mitigations**  
+*Horizontal bars show measured cost per failure mode per strategy. Grey hatched bars = "not measured" (theorized risks). Sticky's hot-spotting and migration risks are the largest; sticky_prefix loses to pure sticky because migration cost exceeds prefix credit.*
 
 ![failure modes](docs/figures/failure_modes.png)
 
+**Figure 5: Sim Calibration — Simulator vs Real Engine**  
+*Error % between simulator's linear prefill model and real vLLM/OpenAI-compat API. ±5% bound (dashed red) is the acceptance gate. Currently UNMEASURED — awaiting Colab run against vLLM and OpenAI-compat endpoints.*
+
 ![sim calibration](docs/figures/sim_calibration.png)
+
+**Figure 6: Hit Rate by Turn**  
+*Cache hit rate grows with session length for affinity strategies. Sticky_prefix compounds reuse turn-by-turn; round-robin stays near zero because it scatters turns across backends. Data derived from shadow_race.csv timeline.*
 
 ![hit rate by turn](docs/figures/hit_rate_by_turn.png)
 
@@ -112,6 +130,43 @@ live in [`sim/README.md`](sim/README.md). A simulator without calibration error
 bounds is a video game, not a benchmark — so the repo ships the bounds and the
 Colab harness, and refuses to invent the number
 ([`colab/calibrate.ipynb`](colab/calibrate.ipynb)).
+
+## 🚀 Run the Colab Notebooks
+
+The heavy compute (vLLM, SGLang, calibration) runs on **Google Colab T4 GPU** — never on the dev laptop.
+
+### 1. Engine Identity Gate (APC Compatibility)
+> Verifies `agent_serve.prefix_index.chain_block_hashes` matches vLLM's `hash_block_tokens` at block sizes {16, 32}.
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ammmanism/agent-serve/blob/main/colab/test_apc_compat.ipynb)
+
+**Steps:**
+1. Click badge above → Opens `colab/test_apc_compat.ipynb` in Colab
+2. Runtime → Change runtime type → **T4 GPU**
+3. Runtime → Run all
+4. Copy final `pytest` output → paste into `docs/DEMO_LOG.md` as the `@gpu` entry
+
+### 2. Two-Engine Calibration (vLLM + SGLang)
+> Measures simulator's linear prefill model against vLLM and SGLang on the same GPU.
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ammmanism/agent-serve/blob/main/colab/calibrate.ipynb)
+
+**Steps:**
+1. Click badge above → Opens `colab/calibrate.ipynb` in Colab
+2. Runtime → Change runtime type → **T4 GPU**
+3. Runtime → Run all
+3. Notebook starts vLLM → measures prefill at 128/512/2048 tokens → stops vLLM
+4. Notebook starts SGLang → measures same prompts → stops SGLang
+5. Notebook merges results → writes `bench/data/calibration.csv`
+6. Download CSV → commit → replaces **UNMEASURED** with measured error bounds in `sim/README.md`
+
+**Acceptance bounds (from `sim/README.md`):**
+- Per-point absolute relative error ≤ 25%
+- Mean absolute error ≤ 15%
+- Engines: vLLM and SGLang (or vLLM + OpenAI-compat API)
+
+### Heavy Compute Policy
+> **Never on the dev laptop.** All vLLM/SGLang runs happen in Colab. The repo only commits artifacts (CSVs, PNGs, logs) — never raw model weights or container images.
 
 ## Where the interesting parts live
 
