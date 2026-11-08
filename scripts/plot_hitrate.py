@@ -1,3 +1,4 @@
+# mypy: ignore-missing-imports
 #!/usr/bin/env python3
 """Generate hit_rate_by_turn.png from shadow race data.
 
@@ -28,9 +29,9 @@ plt.rcParams["savefig.dpi"] = 200
 def main() -> int:
     # Re-run shadow race with turn-level tracking
     sys.path.insert(0, str(REPO))
-    from sim.core import Request, SimConfig, Simulator
-    from sim.strategies import REGISTRY
     from traces.corpus import load_jsonl
+    from sim.strategies import REGISTRY
+    from sim.core import Simulator, Request, SimConfig
 
     records = load_jsonl(REPO / "traces" / "recorded" / "corpus-v1.jsonl")
 
@@ -106,10 +107,9 @@ def main() -> int:
     fig, ax = plt.subplots(figsize=(10, 6))
 
     strategies = ["round_robin", "least_loaded", "sticky", "sticky_prefix"]
-    sns.color_palette("colorblind", n_colors=4)
     turns = list(range(1, max_turns + 1))
 
-    for strategy, color in zip(strategies, sns.color_palette("colorblind", n_colors=4), strict=False):
+    for strategy, color in zip(strategies, sns.color_palette("colorblind", n_colors=4)):
         rates = hit_rates[strategy]
         ax.plot(turns, rates, "o-", color=color, label=strategy.replace("_", " ").title(),
                 linewidth=2, markersize=6)

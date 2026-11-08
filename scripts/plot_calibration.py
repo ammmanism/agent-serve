@@ -1,3 +1,4 @@
+# mypy: ignore-missing-imports
 #!/usr/bin/env python3
 """Generate sim_calibration.csv and sim_calibration.png.
 

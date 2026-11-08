@@ -1,3 +1,4 @@
+# mypy: ignore-missing-imports
 #!/usr/bin/env python3
 """Generate tokens_skipped_divergence.png from shadow race data.
 
@@ -29,9 +30,9 @@ plt.rcParams["savefig.dpi"] = 200
 def main() -> int:
     # Re-run shadow race with timeline tracking
     sys.path.insert(0, str(REPO))
-    from sim.core import SimConfig, Simulator
-    from sim.strategies import REGISTRY
     from traces.corpus import load_jsonl
+    from sim.strategies import REGISTRY
+    from sim.core import Simulator, Request, SimConfig
 
     records = load_jsonl(REPO / "traces" / "recorded" / "corpus-v1.jsonl")
 
@@ -47,9 +48,9 @@ def main() -> int:
     fig, ax = plt.subplots(figsize=(12, 6))
 
     strategies = ["round_robin", "least_loaded", "sticky", "sticky_prefix"]
-    sns.color_palette("colorblind", n_colors=4)
+    colors = sns.color_palette("colorblind", n_colors=4)
 
-    for strategy, color in zip(strategies, sns.color_palette("colorblind", n_colors=4), strict=False):
+    for strategy, color in zip(strategies, sns.color_palette("colorblind", n_colors=4)):
         timeline = all_timelines[strategy]
         if not timeline:
             continue

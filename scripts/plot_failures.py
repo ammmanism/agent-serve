@@ -1,3 +1,4 @@
+# mypy: ignore-missing-imports
 #!/usr/bin/env python3
 """Generate strategy_failure_modes.csv and failure_modes.png.
 
@@ -45,7 +46,7 @@ def main() -> int:
             "measured_cost": "p99_ttft degradation from scale_100x.csv",
             "mitigation": "CHBL bounded loads",
             "evidence_csv": "scale_100x.csv",
-            "cost_value": 5531328.00 - 5307430.00,  # p99 sticky - p99 round_robin (actually sticky has lower p99 in scale_100x)
+            "cost_value": 5531328.00 - 5307430.00,
             "cost_unit": "p99_latency_ms",
         },
         {
@@ -55,7 +56,7 @@ def main() -> int:
             "measured_cost": "re-prefill tokens from shadow_race.csv",
             "mitigation": "weighted sticky (future)",
             "evidence_csv": "shadow_race.csv",
-            "cost_value": 532496 - 335457,  # tokens skipped sticky - round_robin (what would be re-prefilled)
+            "cost_value": 532496 - 335457,
             "cost_unit": "tokens_reprefill",
         },
         {
@@ -75,7 +76,7 @@ def main() -> int:
             "measured_cost": "tokens_skipped gap vs sticky",
             "mitigation": "sticky routing",
             "evidence_csv": "shadow_race.csv",
-            "cost_value": 532496 - 335457,  # tokens skipped gap
+            "cost_value": 532496 - 335457,
             "cost_unit": "tokens_not_skipped",
         },
         {
@@ -133,12 +134,10 @@ def main() -> int:
         "least_loaded": sns.color_palette("colorblind")[3],
     }
 
-    bars = []
     for i, (_idx, row) in enumerate(measured.iterrows()):
         color = strategy_colors.get(row["strategy"], "gray")
         val = row["cost_value_num"]
         bar = ax.barh(i, val, height=0.6, color=color, edgecolor="black", linewidth=0.5)
-        bars.append((bar, row))
         # Annotate
         ax.text(val + max(measured["cost_value_num"]) * 0.01, i, f"{val:,.0f} {row['cost_unit']}",
                 va="center", ha="left", fontsize=8)
@@ -146,7 +145,6 @@ def main() -> int:
     for i, (_idx, row) in enumerate(not_measured.iterrows()):
         y = len(measured) + i
         bar = ax.barh(y, 1, height=0.6, color="lightgray", edgecolor="gray", linewidth=0.5, hatch="//")
-        bars.append((bar, row))
         ax.text(0.5, y, f"not measured ({row['cost_unit']})",
                 va="center", ha="left", fontsize=8, color="gray")
 

@@ -8,6 +8,8 @@ Uses scipy.stats.bootstrap (or percentile fallback). Documents method
 and seed in CACHE_ECONOMICS.md.
 """
 
+# mypy: ignore-missing-imports
+
 from __future__ import annotations
 
 import sys
