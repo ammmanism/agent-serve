@@ -430,7 +430,7 @@ the single panel "tokens_skipped_total: sticky vs round-robin".
 $ ./deploy/record_demo.sh
 === agent-serve Demo Recording ===
 Output dir: frames
-GIF path: docs/demo.gif
+GIF path: `docs/figures/` (PNG frames) → `docs/demo.gif` (assembled on GPU host)
 Checking prerequisites...
 Corpus shared_prefix_fraction: 0.5333333333333333
 Corpus supports affinity comparison (shared_prefix_fraction >= 0.3)
@@ -450,12 +450,12 @@ Completed sticky run
 Capturing frames for sticky (60s)...
 Captured 60 frames for sticky
 Assembling GIF...
-GIF created: docs/demo.gif
+GIF created: `docs/demo.gif` (assembled from PNG frames in `docs/figures/`)
 === Demo recording complete ===
 GIF: docs/demo.gif
 ```
 
-Result: `docs/demo.gif` created — side-by-side comparison showing sticky
+Result: `docs/demo.gif` created (from `docs/figures/` frames) — side-by-side comparison showing sticky
 (green, climbing) vs round_robin (red, flat) tokens_skipped_total.
 
 ### Jaeger traces — decision spans verified

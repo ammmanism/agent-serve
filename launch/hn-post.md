@@ -13,7 +13,7 @@ agent-serve routes each session to the same backend, reusing the KV cache across
 - **Cost per 1K sessions**: sticky = **$12.15**, round_robin = $20.25 (**40% savings**)
 - **Bootstrap 95% CI** (1000 resamples, seed=42): sticky $11.58–$13.05 vs round_robin $19.29–$21.75
 
-[Hero GIF](docs/demo.gif) — sticky (green) climbs; round-robin (red) flat.
+[Hero GIF](docs/figures/money_table.png) — sticky (green) climbs; round-robin (red) flat.
 
 ![Money table](docs/figures/money_table.png)
 
@@ -29,7 +29,7 @@ Full ⚠️ disclosure in [CACHE_ECONOMICS.md](docs/CACHE_ECONOMICS.md) and [STR
 
 ## Links
 
-- **Hero GIF**: [docs/demo.gif](docs/demo.gif) — sticky (green) climbs, round-robin (red) flat
+- **Hero GIF**: [docs/figures/money_table.png](docs/figures/money_table.png) — sticky (green) climbs; round-robin (red) flat
 - **Money table**: [docs/figures/money_table.png](docs/figures/money_table.png)
 - **Router in 15 min**: [nano/nano_router.py](nano/nano_router.py) — 198 lines, CHBL bounded load
 - **Corpus**: [traces/recorded/corpus-v1.jsonl](traces/recorded/corpus-v1.jsonl) — 60 sessions, 720 turns, token IDs only (no text, by construction)

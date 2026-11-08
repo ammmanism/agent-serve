@@ -8,7 +8,7 @@ agent-serve routes sessions to the same backend, reusing KV cache across turns.
 
 🧵 1/5
 
-[docs/demo.gif](docs/demo.gif) — sticky (green) climbs, round-robin (red) flat.
+[docs/figures/money_table.png](docs/figures/money_table.png) — sticky (green) climbs, round-robin (red) flat.
 
 ## Post 2: The Money Table
 
