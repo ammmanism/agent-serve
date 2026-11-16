@@ -59,6 +59,7 @@ exclude = [
     "scripts/plot_divergence.py",
     "scripts/plot_hitrate.py",
     "scripts/plot_calibration.py",
+    "scripts/plot_model_routing.py",
 ]
 disallow_untyped_defs = true
 no_implicit_optional = true
