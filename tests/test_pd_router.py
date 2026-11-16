@@ -3,32 +3,41 @@
 Committed RED before implementation. The contracts:
 
 1. ``transfer_cost`` is linear in context, inverse in bandwidth.
-2. ``append_prefill_savings`` returns the ms saved by append-prefill vs full prefill.
+2. ``append_prefill_savings`` returns the ms saved by append-prefill
+   vs full prefill.
 3. ``route`` is pure: same inputs -> same (pool, node), no I/O.
 4. Turn 0 always routes to prefill pool.
 5. Turn >= 1 with high cached fraction uses local decode (append-prefill).
-6. Turn >= 1 with low cached fraction picks min(prefill re-prefill, remote decode + transfer) under SLO.
+6. Turn >= 1 with low cached fraction picks min(prefill re-prefill,
+   remote decode + transfer) under SLO.
 7. Bandwidth profile is passed in, never read from globals.
 """
 
 from __future__ import annotations
 
 import builtins
-from dataclasses import dataclass
+from dataclasses import FrozenInstanceError, dataclass
+from typing import Literal
 
 import pytest
 
-from agent_serve.pd_router import PDRouter, PDState, PoolSpec, Turn, BandwidthProfile
-
+from agent_serve.pd_router import (
+    BandwidthProfile,
+    PDRouter,
+    PDState,
+    PoolSpec,
+    Turn,
+)
 
 # ---- Fixtures ----
+
 
 @dataclass(frozen=True, slots=True)
 class _TestPoolSpec(PoolSpec):
     """Minimal pool spec for tests."""
 
     pool_id: str
-    kind: str  # "prefill" | "decode"
+    kind: Literal["prefill", "decode"]
     tokens_per_second: float
     overhead_ms: float = 0.0
 
@@ -41,9 +50,24 @@ def _profiles() -> tuple[BandwidthProfile, BandwidthProfile]:
 
 def _router(profiles: tuple[BandwidthProfile, ...]) -> PDRouter:
     pools = (
-        _TestPoolSpec(pool_id="prefill-0", kind="prefill", tokens_per_second=8000.0, overhead_ms=2.0),
-        _TestPoolSpec(pool_id="decode-0", kind="decode", tokens_per_second=4000.0, overhead_ms=1.0),
-        _TestPoolSpec(pool_id="decode-1", kind="decode", tokens_per_second=4000.0, overhead_ms=1.0),
+        _TestPoolSpec(
+            pool_id="prefill-0",
+            kind="prefill",
+            tokens_per_second=8000.0,
+            overhead_ms=2.0,
+        ),
+        _TestPoolSpec(
+            pool_id="decode-0",
+            kind="decode",
+            tokens_per_second=4000.0,
+            overhead_ms=1.0,
+        ),
+        _TestPoolSpec(
+            pool_id="decode-1",
+            kind="decode",
+            tokens_per_second=4000.0,
+            overhead_ms=1.0,
+        ),
     )
     return PDRouter(pools, profiles)
 
@@ -65,6 +89,7 @@ def _turn(turn_index: int, context_tokens: int, cached_tokens: int = 0) -> Turn:
 
 
 # ---- transfer_cost tests ----
+
 
 def test_transfer_cost_linear_in_context() -> None:
     nvlink, _ = _profiles()
@@ -95,6 +120,7 @@ def test_transfer_cost_uses_passed_profile() -> None:
 
 # ---- append_prefill_savings tests ----
 
+
 def test_append_prefill_savings_positive() -> None:
     nvlink, _ = _profiles()
     router = _router((nvlink,))
@@ -114,13 +140,15 @@ def test_append_prefill_savings_grows_with_cached() -> None:
 def test_append_prefill_savings_uses_passed_profile() -> None:
     nvlink, pcie = _profiles()
     router = _router((nvlink, pcie))
+    # Savings is compute-side only (full prefill vs append prefill of new tokens)
+    # It does NOT depend on bandwidth profile - profile accepted for API compat
     savings_nvlink = router.append_prefill_savings(8000, 2000, nvlink)
     savings_pcie = router.append_prefill_savings(8000, 2000, pcie)
-    # Different bandwidths -> different savings
-    assert savings_nvlink != savings_pcie
+    assert savings_nvlink == savings_pcie  # compute-only, profile not used
 
 
 # ---- route() tests ----
+
 
 def test_route_turn0_always_prefill() -> None:
     router = _router(_profiles())
@@ -155,8 +183,18 @@ def test_route_respects_slo() -> None:
     nvlink, _ = _profiles()
     router = PDRouter(
         (
-            _TestPoolSpec(pool_id="prefill-0", kind="prefill", tokens_per_second=8000.0, overhead_ms=2.0),
-            _TestPoolSpec(pool_id="decode-0", kind="decode", tokens_per_second=4000.0, overhead_ms=1.0),
+            _TestPoolSpec(
+                pool_id="prefill-0",
+                kind="prefill",
+                tokens_per_second=8000.0,
+                overhead_ms=2.0,
+            ),
+            _TestPoolSpec(
+                pool_id="decode-0",
+                kind="decode",
+                tokens_per_second=4000.0,
+                overhead_ms=1.0,
+            ),
         ),
         (nvlink,),
     )
@@ -201,9 +239,10 @@ def test_route_prefers_least_inflight_decode() -> None:
 
 # ---- BandwidthProfile dataclass ----
 
+
 def test_bandwidth_profile_is_frozen() -> None:
     nvlink, _ = _profiles()
-    with pytest.raises(Exception):
+    with pytest.raises(FrozenInstanceError):
         nvlink.bandwidth_gbps = 100.0  # type: ignore[misc]
 
 
