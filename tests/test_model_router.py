@@ -15,12 +15,13 @@ Committed RED before implementation (AGENTS.md rule 5). The contracts:
 from __future__ import annotations
 
 import builtins
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
 from agent_serve.model_router import ModelState, ModelRouter, ModelSpec, Turn
-from agent_serve.quality_predictor import TurnFeatures
+from agent_serve.quality_predictor import QualityPredictor, TurnFeatures
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -165,3 +166,88 @@ def test_stage2_is_sticky_for_a_repeated_session() -> None:
     state.inflight[first] = 0
     _, second = router.route(Turn("s", features()), state, 0.0)
     assert second == first
+
+
+# ---- TurnFeatures contract ----
+
+
+def test_turn_features_rejects_unknown_workload() -> None:
+    with pytest.raises(ValueError):
+        features(workload="chat")
+
+
+def test_turn_features_rejects_bad_inputs() -> None:
+    with pytest.raises(ValueError):
+        features(turn_index=-1)
+    with pytest.raises(ValueError):
+        features(tokens=())
+    with pytest.raises(ValueError):
+        features(prev=1.5)
+
+
+# ---- predictor contract ----
+
+
+@dataclass
+class _StubLabel:
+    session_id: str
+    turn: int
+    workload_type: str
+    token_ids: list[int]
+    previous_signal: float | None
+    model_pass: dict[str, bool]
+
+
+def stub_labels(sessions: int = 12, turns: int = 12) -> list[_StubLabel]:
+    """Difficulty grows with turn index; capability thresholds are tiered."""
+    labels: list[_StubLabel] = []
+    for workload in ("linear", "superlinear", "tool_call"):
+        for session in range(sessions):
+            for turn in range(turns):
+                difficulty = turn / turns
+                draw = ((turn * 2654435761 + session * 40503) % 1000) / 1000.0
+                labels.append(
+                    _StubLabel(
+                        session_id=f"{workload}-{session:03d}",
+                        turn=turn,
+                        workload_type=workload,
+                        token_ids=[(turn * 17 + index) % 997 for index in range(64 + turn)],
+                        previous_signal=None if turn == 0 else 1.0 - difficulty,
+                        model_pass={
+                            "cheap": draw > difficulty and difficulty <= 0.5,
+                            "mid": draw > difficulty and difficulty <= 0.85,
+                            "strong": draw > difficulty,
+                        },
+                    )
+                )
+    return labels
+
+
+def test_predictor_fit_is_deterministic() -> None:
+    labels = stub_labels()
+    first = QualityPredictor.fit(labels, ("cheap", "mid", "strong"))
+    second = QualityPredictor.fit(labels, ("cheap", "mid", "strong"))
+    probe = TurnFeatures(list(range(100)), 5, "linear", 0.5)
+    assert first.predict(probe) == second.predict(probe)
+
+
+def test_predictor_split_is_80_20_by_session() -> None:
+    predictor = QualityPredictor.fit(stub_labels(), ("cheap", "mid", "strong"))
+    assert len(predictor.held_out_session_ids) == 3  # 15 sessions -> 20% rounded to every 5th
+    train_sessions = 15 - len(predictor.held_out_session_ids)
+    assert train_sessions == 12
+
+
+def test_predict_outputs_all_tiers_in_unit_range() -> None:
+    predictor = QualityPredictor.fit(stub_labels(), ("cheap", "mid", "strong"))
+    predictions = predictor.predict(TurnFeatures(list(range(64)), 2, "tool_call", 0.0))
+    assert set(predictions) == {"cheap", "mid", "strong"}
+    assert all(0.0 <= value <= 1.0 for value in predictions.values())
+
+
+def test_predictor_learns_the_difficulty_direction() -> None:
+    predictor = QualityPredictor.fit(stub_labels(), ("cheap", "mid", "strong"))
+    early = predictor.predict(TurnFeatures(list(range(64)), 0, "linear", None))
+    late = predictor.predict(TurnFeatures(list(range(300)), 11, "linear", 0.0))
+    assert early["strong"] > late["strong"]
+    assert early["cheap"] > late["cheap"]
