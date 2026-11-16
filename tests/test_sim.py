@@ -113,13 +113,31 @@ def test_prices_are_data_not_code(tmp_path: Path) -> None:
     def doubled(path: Path) -> Path:
         text = path.read_text(encoding="utf-8")
         rows = []
+        in_first_table = False
+        first_table_done = False
+        seen_data_row = False
         for line in text.splitlines():
-            if line.startswith("|") and "---" not in line:
-                cells = [c.strip() for c in line.strip("|").split("|")]
-                if cells[0] not in ("provider",):
-                    cells[2] = f"{float(cells[2]) * 2:.8f}"
-                    cells[3] = f"{float(cells[3]) * 2:.8f}"
+            stripped = line.strip()
+            if not stripped.startswith("|"):
+                if in_first_table and seen_data_row:
+                    in_first_table = False
+                    first_table_done = True
+                rows.append(line)
+                continue
+            cells = [c.strip() for c in stripped.strip("|").split("|")]
+            if cells[0] in ("provider",):
+                if not in_first_table and not first_table_done:
+                    in_first_table = True
+                rows.append(line)
+                continue
+            if all(set(cell) <= {"-", ":", " "} for cell in cells):
+                rows.append(line)
+                continue
+            if in_first_table:
+                cells[2] = f"{float(cells[2]) * 2:.8f}"
+                cells[3] = f"{float(cells[3]) * 2:.8f}"
                 line = "| " + " | ".join(cells) + " |"
+                seen_data_row = True
             rows.append(line)
         target = tmp_path / "PRICES.md"
         target.write_text("\n".join(rows) + "\n", encoding="utf-8")
