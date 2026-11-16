@@ -170,11 +170,19 @@ def plot_heatmap(decisions: list[dict[str, str]], bar: str) -> None:
     workloads = ("linear", "superlinear", "tool_call")
     max_turn = max(int(row["turn"]) for row in rows)
 
-    grid = [[None] * (max_turn + 1) for _ in workloads]  # type: ignore[var-annotated]
+    # Aggregate per (workload, turn) by majority vote over the 4 sessions
+    from collections import Counter
+    votes = {(w, t): Counter() for w in workloads for t in range(max_turn + 1)}
     for row in rows:
-        grid[workloads.index(row["workload_type"])][int(row["turn"])] = TIER_CODES[
-            row["model_chosen"]
-        ]
+        wl = row["workload_type"]
+        turn = int(row["turn"])
+        votes[(wl, turn)][row["model_chosen"]] += 1
+
+    grid = [[None] * (max_turn + 1) for _ in workloads]  # type: ignore[var-annotated]
+    for wl_idx, wl in enumerate(workloads):
+        for turn in range(max_turn + 1):
+            if votes[(wl, turn)]:
+                grid[wl_idx][turn] = TIER_CODES[votes[(wl, turn)].most_common(1)[0][0]]
 
     fig, ax = plt.subplots(figsize=(10, 3.6))
     cmap = matplotlib.colors.ListedColormap(
@@ -194,10 +202,7 @@ def plot_heatmap(decisions: list[dict[str, str]], bar: str) -> None:
     ax.set_yticklabels(workloads)
     cbar = fig.colorbar(image, ax=ax, ticks=[0, 1, 2], fraction=0.03)
     cbar.ax.set_yticklabels([TIER_LABELS[code] for code in (0, 1, 2)])
-    ax.set_title(
-        f"Routing decisions at headline bar {bar} — cheap pockets only where "
-        "the predictor is confident"
-    )
+    ax.set_title(f"Routing decisions at headline bar {bar} — majority vote over 4 sessions")
     ax.grid(False)
 
     plt.tight_layout()

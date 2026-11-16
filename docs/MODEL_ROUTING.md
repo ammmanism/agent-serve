@@ -66,7 +66,7 @@ and the router fell back to strong — counted on held-out turns.
 There is **no quality-aware win** in this study.
 
 - The ceiling is 0.5486 pass rate (`always_strong`, `always_mid`, and `quality_aware@0.90` all achieve it).
-- `always_mid` achieves the ceiling at **$5.04/1K sessions** — 2.5× cheaper than `quality_aware@0.90` ($11.04) and 2.5× cheaper than `always_strong` ($12.51).
+- `always_mid` achieves the ceiling at **$5.04/1K sessions** — 2.2× cheaper than `quality_aware@0.90` ($11.04) and 2.5× cheaper than `always_strong` ($12.51).
 - `quality_aware` at bars 0.50–0.80 is *strictly dominated* by `always_mid`: it has lower pass rate AND higher cost.
 - At bars 0.90/0.95, `quality_aware` matches the ceiling but at 2.2× the cost of `always_mid`.
 
