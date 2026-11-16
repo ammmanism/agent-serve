@@ -131,7 +131,7 @@ bounds is a video game, not a benchmark — so the repo ships the bounds and the
 Colab harness, and refuses to invent the number
 ([`colab/calibrate.ipynb`](colab/calibrate.ipynb)).
 
-## Multi-model routing: which model is the cheapest one that still passes?
+## Multi-model routing: the honest negative result
 
 v1.0 routes *within* a model (which backend holds the cache). v1.1 adds the
 dimension *above* it: a two-stage router picks, per turn, the cheapest model
@@ -143,7 +143,7 @@ hashed TF-IDF n-grams plus turn/workload features, fitted on 80 percent of
 sessions and raced on the held-out 20 percent only.
 
 **Figure 7: Cost-Quality Pareto Frontier**
-*Rubric pass rate (simulated outcomes) vs $/1K sessions (log scale) over held-out turns. The frontier runs from always_cheap ($16.40, pass 0.4792) through the quality_aware bars to always_strong ($12505.00, pass 0.5486). At bar 0.90 quality_aware matches always_strong's pass rate exactly while spending 13.4% less (bench/data/model_routing_matrix.csv).*
+*Rubric pass rate (simulated outcomes) vs $/1K sessions (log scale) over held-out turns. The frontier has two points: always_cheap ($0.59, pass 0.4792) and always_mid ($5.04, pass 0.5486). quality_aware never reaches the frontier — it is strictly dominated by always_mid, which matches the ceiling pass rate at 2.2× lower cost (bench/data/model_routing_matrix.csv).*
 
 ![cost-quality pareto frontier](docs/figures/cost_quality_pareto.png)
 
@@ -155,7 +155,9 @@ sessions and raced on the held-out 20 percent only.
 The quality signal is **simulated by construction**: the corpus stores token
 IDs only, so pass/fail labels are a deterministic rubric over corpus
 features plus a documented capability model — never measured engine
-accuracy. The `quality_floor_misses` counter (113 at bar 0.90,
+accuracy. On this corpus the mid tier and strong tier pass on exactly the
+same turns, so quality-aware routing cannot improve on always_mid. The
+`quality_floor_misses` counter (113 at bar 0.90,
 bench/data/model_routing_matrix.csv) is the out-of-distribution tripwire.
 The full chain — labels → predictor → matrix → frontier — and its limits:
 [`docs/MODEL_ROUTING.md`](docs/MODEL_ROUTING.md) · model set:

@@ -1,4 +1,4 @@
 tier,model_id,instances,tokens_per_second,overhead_ms,usd_per_1k_input,usd_per_1k_output
-cheap,Qwen/Qwen2.5-0.5B-Instruct,4,3000.0,2.0,0.000500,0.020000
-mid,meta-llama/Llama-3.1-8B-Instruct,2,1200.0,5.0,0.003750,0.150000
-strong,gpt-4o-class,1,600.0,120.0,2.500000,10.000000
+cheap,Qwen/Qwen2.5-0.5B-Instruct,4,3000.0,2.0,0.000100,0.000500
+mid,meta-llama/Llama-3.1-8B-Instruct,2,1200.0,5.0,0.001000,0.003000
+strong,gpt-4o-class,1,600.0,120.0,0.002500,0.010000

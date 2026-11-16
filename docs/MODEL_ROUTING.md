@@ -41,43 +41,42 @@ the predictor saw.
 
 ## 4. The Matrix
 
-Race: three strategies over identical held-out traffic, five bars.
+Race: four strategies over identical held-out traffic, five bars.
 
 | quality_bar | strategy | pass_rate | $/1K_sessions | p99_ttft_ms | model_mix | misses |
 |-------------|----------|-----------|---------------|-------------|-----------|--------|
-| 0.50 | always_cheap | 0.4792 | $16.40 | 2037.67 | 1.00:0.00:0.00 | 0 |
-| 0.50 | always_strong | 0.5486 | $12505.00 | 234954.00 | 0.00:0.00:1.00 | 0 |
-| 0.50 | quality_aware | 0.5278 | $4466.43 | 52963.67 | 0.69:0.16:0.15 | 22 |
-| 0.70 | quality_aware | 0.5347 | $6005.90 | 83842.33 | 0.53:0.17:0.31 | 43 |
-| 0.80 | quality_aware | 0.5347 | $7661.97 | 117832.33 | 0.47:0.04:0.49 | 70 |
-| 0.90 | quality_aware | 0.5486 | $10832.34 | 187105.67 | 0.20:0.01:0.79 | 113 |
-| 0.95 | quality_aware | 0.5486 | $11949.05 | 218962.33 | 0.06:0.00:0.94 | 135 |
+| 0.50 | always_cheap | 0.4792 | $0.59 | 2037.67 | 1.00:0.00:0.00 | 0 |
+| 0.50 | always_mid | 0.5486 | $5.04 | 38645.17 | 0.00:1.00:0.00 | 0 |
+| 0.50 | always_strong | 0.5486 | $12.51 | 234954.00 | 0.00:0.00:1.00 | 0 |
+| 0.50 | quality_aware | 0.5278 | $6.13 | 52963.67 | 0.69:0.16:0.15 | 22 |
+| 0.70 | always_cheap | 0.4792 | $0.59 | 2037.67 | 1.00:0.00:0.00 | 0 |
+| 0.70 | always_mid | 0.5486 | $5.04 | 38645.17 | 0.00:1.00:0.00 | 0 |
+| 0.70 | always_strong | 0.5486 | $12.51 | 234954.00 | 0.00:0.00:1.00 | 0 |
+| 0.70 | quality_aware | 0.5347 | $7.43 | 83842.33 | 0.53:0.17:0.31 | 43 |
+| 0.80 | quality_aware | 0.5347 | $8.59 | 117832.33 | 0.47:0.04:0.49 | 70 |
+| 0.90 | quality_aware | 0.5486 | $11.04 | 187105.67 | 0.20:0.01:0.79 | 113 |
+| 0.95 | quality_aware | 0.5486 | $12.01 | 218962.33 | 0.06:0.00:0.94 | 135 |
 
-Source: `bench/data/model_routing_matrix.csv` (rows for `always_strong`
-above bar 0.50 are omitted for space; they are identical). The `misses`
-column is `quality_floor_misses` — turns where no tier's prediction cleared
-the bar and the router fell back to strong — counted on held-out turns.
+Source: `bench/data/model_routing_matrix.csv`. The `misses` column is
+`quality_floor_misses` — turns where no tier's prediction cleared the bar
+and the router fell back to strong — counted on held-out turns.
 
-## 5. The Headline Row
+## 5. What the Data Actually Shows
 
-Headline rule (same rule in the harness and the figure script): the bar
-where `quality_aware` matches `always_strong`'s pass rate within 1 point
-while cutting $/1K sessions the most.
+There is **no quality-aware win** in this study.
 
-- **Bar 0.90**: pass rate 0.5486 — identical to always_strong's 0.5486, a
-  gap of 0.0000 — at $10832.34 per 1K sessions vs $12505.00
-  (`bench/data/model_routing_matrix.csv` rows `0.90` and `0.95`,
-  `strategy=quality_aware|always_strong`). That is a 13.4 percent cost cut
-  at equal rubric pass rate, with 113 floor misses disclosed.
-- The tradeoff end: at bar 0.50 the router spends $4466.43 — 64.3 percent
-  less than always_strong — and gives up 0.0208 of pass rate
-  (`bench/data/model_routing_matrix.csv` row `0.50,quality_aware`).
-- always_cheap shows what pure cost-minimization buys: pass rate 0.4792 at
-  $16.40 (`bench/data/model_routing_matrix.csv` row `0.50,always_cheap`).
+- The ceiling is 0.5486 pass rate (`always_strong`, `always_mid`, and `quality_aware@0.90` all achieve it).
+- `always_mid` achieves the ceiling at **$5.04/1K sessions** — 2.5× cheaper than `quality_aware@0.90` ($11.04) and 2.5× cheaper than `always_strong` ($12.51).
+- `quality_aware` at bars 0.50–0.80 is *strictly dominated* by `always_mid`: it has lower pass rate AND higher cost.
+- At bars 0.90/0.95, `quality_aware` matches the ceiling but at 2.2× the cost of `always_mid`.
 
-Figure: `docs/figures/cost_quality_pareto.png` — the Pareto frontier over
-all (strategy, bar) points, always_strong annotated. The frontier is the
-slide.
+Figure: `docs/figures/cost_quality_pareto.png` — the Pareto frontier is formed by `always_cheap` (lowest cost, lowest quality) and `always_mid` (highest quality at practical cost). `quality_aware` never reaches the frontier.
+
+> Literature anchor, not a claim about this artifact: HyDRA reports
+> 54.1 percent cost savings on SWE-Bench Verified at 0.3 QR points below
+> always-strong, described by its authors as not statistically significant
+> — and that gap is *in-distribution*. This repo claims only what its
+> committed labels support, which on this corpus means `always_mid` dominates.
 
 ## 6. The OOD Limitation (the honest bit)
 
@@ -103,18 +102,12 @@ Three limitations, stated plainly:
    its p99 latency reflects queueing serialization, not model speed. Do
    not read the p99 column as a claim about the named models.
 
-> Literature anchor, not a claim about this artifact: HyDRA reports
-> 54.1 percent cost savings on SWE-Bench Verified at 0.3 QR points below
-> always-strong, described by its authors as not statistically significant
-> — and that gap is *in-distribution*. This repo claims only what its
-> committed labels support, which is less.
-
 ## 7. Reading The Heatmap
 
 `docs/figures/routing_decision_heatmap.png` shows per-turn tier choices at
 the headline bar 0.90. The pattern the data actually shows: the router
 stays on strong for most turns (mix 0.20:0.01:0.79) and leaves it only in
-superlinear mid-session pockets — the region where the fitted model is
+superlinear mid-session pockets — the region where the fitted predictor is
 confident the per-turn delta stays moderate. Early turns are NOT uniformly
 cheap at this bar; that story belongs to lower bars (mix 0.69:0.16:0.15 at
 bar 0.50). The figure title says what the CSV shows, not what the pitch

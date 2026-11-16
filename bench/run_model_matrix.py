@@ -78,7 +78,7 @@ FLEET_COLUMNS = (
 )
 
 QUALITY_BARS: tuple[float, ...] = (0.5, 0.7, 0.8, 0.9, 0.95)
-STRATEGIES: tuple[str, ...] = ("always_cheap", "always_strong", "quality_aware")
+STRATEGIES: tuple[str, ...] = ("always_cheap", "always_mid", "always_strong", "quality_aware")
 OUTPUT_TOKENS = 64  # SimConfig parity
 POOL_SIZES: dict[str, int] = {"cheap": 4, "mid": 2, "strong": 1}
 # Simulator service parameters per tier (not prices, not benchmarks).

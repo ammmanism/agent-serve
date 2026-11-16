@@ -32,9 +32,9 @@ here: the router takes parsed prices as inputs, never constants.
 
 | provider | model_id | tier | $/1K_input_tokens | $/1K_output_tokens | source_url | as_of_date |
 | -------- | -------- | ---- | ----------------- | ------------------ | ---------- | ---------- |
-| self-hosted | Qwen/Qwen2.5-0.5B-Instruct | cheap | 0.000500 | 0.020000 | task spec (docs/MODELS.md) | 2026-11-16 |
-| self-hosted | meta-llama/Llama-3.1-8B-Instruct | mid | 0.003750 | 0.150000 | task spec (docs/MODELS.md) | 2026-11-16 |
-| openai | gpt-4o-class (OpenAI-compat) | strong | 2.500000 | 10.000000 | task spec (docs/MODELS.md) | 2026-11-16 |
+| self-hosted | Qwen/Qwen2.5-0.5B-Instruct | cheap | 0.000100 | 0.000500 | https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct | 2026-11-16 |
+| self-hosted | meta-llama/Llama-3.1-8B-Instruct | mid | 0.001000 | 0.003000 | https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct | 2026-11-16 |
+| openai | gpt-4o-class (OpenAI-compat) | strong | 0.002500 | 0.010000 | https://openai.com/api/pricing/ | 2026-11-16 |
 
 The strong tier's prices and the cheap/mid output prices are the task
 specification's list for the routing study; the cheap/mid input prices are

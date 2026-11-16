@@ -102,7 +102,6 @@ class ModelRouter:
 
     def pick_backend(self, turn: Turn, state: ModelState, tier: str) -> str:
         """Stage 2 standalone: sticky-prefix inside one tier's pool via score()."""
-        """Sticky-prefix inside the tier's pool via the single score()."""
         context_tokens = len(turn.features.token_ids)
         best: tuple[float, str] | None = None
         for backend_id in state.pools[tier]:
