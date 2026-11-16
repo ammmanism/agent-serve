@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from traces.corpus import load_jsonl as load_corpus
 from traces.quality_labels import (
@@ -45,7 +46,7 @@ def test_difficulty_is_the_normalized_turn_delta() -> None:
     by_session: dict[str, dict[int, QualityLabel]] = {}
     for label in labels:
         by_session.setdefault(label.session_id, {})[label.turn] = label
-    for session, turns in by_session.items():
+    for _session, turns in by_session.items():
         assert 0 in turns
         for turn, label in turns.items():
             if turn == 0:
@@ -91,7 +92,7 @@ def test_held_out_split_is_deterministic_80_20() -> None:
 
 
 def test_label_schema_rejects_unknown_fields() -> None:
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         QualityLabel.model_validate(
             {
                 "version": "v1",
