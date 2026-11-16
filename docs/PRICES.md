@@ -20,3 +20,24 @@ changing a row and re-running `python -m sim.shadow` produces a new
   vendor is charging that price today.
 - `sim/shadow.py` fails closed: a missing class or column is an error, so a
   half-edited table cannot silently produce a cost number.
+
+## Model set prices (v1.1 multi-model routing)
+
+The multi-model router adds a second price axis: three concrete models. The
+harness (`bench/run_model_matrix.py`) parses THIS section only (between this
+heading and the next `## `), so the `sim` loader above is unaffected — keep
+the `model_id` cells distinct from the `model_class` keys `budget`,
+`standard`, `premium` to avoid collisions. Dollar values again live ONLY
+here: the router takes parsed prices as inputs, never constants.
+
+| provider | model_id | tier | $/1K_input_tokens | $/1K_output_tokens | source_url | as_of_date |
+| -------- | -------- | ---- | ----------------- | ------------------ | ---------- | ---------- |
+| self-hosted | Qwen/Qwen2.5-0.5B-Instruct | cheap | 0.000500 | 0.020000 | task spec (docs/MODELS.md) | 2026-11-16 |
+| self-hosted | meta-llama/Llama-3.1-8B-Instruct | mid | 0.003750 | 0.150000 | task spec (docs/MODELS.md) | 2026-11-16 |
+| openai | gpt-4o-class (OpenAI-compat) | strong | 2.500000 | 10.000000 | task spec (docs/MODELS.md) | 2026-11-16 |
+
+The strong tier's prices and the cheap/mid output prices are the task
+specification's list for the routing study; the cheap/mid input prices are
+serving-cost estimates at the same list date. They are **inputs to the
+artifact**, the same status as the table above — not a claim about what any
+vendor charges today. The harness fails closed on a missing tier or column.
