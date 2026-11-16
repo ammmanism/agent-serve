@@ -315,6 +315,7 @@ def main(argv: list[str] | None = None) -> int:
     ]
 
     rows: list[list[str]] = []
+    decisions_rows: list[list[str]] = []
     input_prices = {tier: prices[tier][0] for tier in MODEL_TIERS}
     for bar in QUALITY_BARS:
         for strategy in STRATEGIES:
@@ -323,12 +324,11 @@ def main(argv: list[str] | None = None) -> int:
             )
             rows.append(matrix_row(result))
             if strategy == "quality_aware":
-                _write_csv(
-                    args.decisions,
-                    DECISION_COLUMNS,
-                    [list(row.values()) for row in result.decisions],
-                )
+                decisions_rows.extend(list(row.values()) for row in result.decisions)
     _write_csv(args.out, MATRIX_COLUMNS, rows)
+    # All bars in one file: the quality_bar column disambiguates rows for the
+    # heatmap, which filters the headline bar at plot time.
+    _write_csv(args.decisions, DECISION_COLUMNS, decisions_rows)
 
     fleet_rows = [
         [

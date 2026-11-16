@@ -83,15 +83,29 @@ def _sigmoid(value: float) -> float:
 
 
 class LabelLike(Protocol):
-    """Structural label protocol: anything the harness's label schema emits."""
+    """Structural label protocol: anything the harness's label schema emits.
+    Read-only properties so pydantic models satisfy it structurally."""
 
-    session_id: str
-    turn: int
-    workload_type: str
-    token_ids: Sequence[int]
-    context_tokens: int
-    previous_signal: float | None
-    model_pass: Mapping[str, bool]
+    @property
+    def session_id(self) -> str: ...
+
+    @property
+    def turn(self) -> int: ...
+
+    @property
+    def workload_type(self) -> str: ...
+
+    @property
+    def token_ids(self) -> Sequence[int]: ...
+
+    @property
+    def context_tokens(self) -> int: ...
+
+    @property
+    def previous_signal(self) -> float | None: ...
+
+    @property
+    def model_pass(self) -> Mapping[str, bool]: ...
 
 
 @dataclass(frozen=True, slots=True)
