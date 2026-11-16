@@ -28,9 +28,9 @@ _GOLDEN = 0x9E3779B1
 _TURN_NORM = 12.0
 _CONTEXT_NORM = 1024.0
 
-_EPOCHS = 30
-_LR = 0.5
-_L2 = 1e-5
+_EPOCHS = 60
+_LR = 0.2
+_L2 = 5e-3
 
 
 def held_out_sessions(session_ids: Iterable[str]) -> frozenset[str]:
@@ -63,11 +63,14 @@ def _ngram_counts(tokens: Sequence[int]) -> dict[int, int]:
 
 def _dense(features: TurnFeatures) -> list[float]:
     previous = features.previous_signal
+    context = features.context_tokens if features.context_tokens is not None else len(
+        features.token_ids
+    )
     return [
         features.turn_index / _TURN_NORM,
         0.0 if previous is None else previous,
         1.0 if previous is None else 0.0,
-        len(features.token_ids) / _CONTEXT_NORM,
+        context / _CONTEXT_NORM,
         *(1.0 if features.workload_type == name else 0.0 for name in WORKLOADS),
     ]
 
@@ -86,6 +89,7 @@ class LabelLike(Protocol):
     turn: int
     workload_type: str
     token_ids: Sequence[int]
+    context_tokens: int
     previous_signal: float | None
     model_pass: Mapping[str, bool]
 
@@ -93,12 +97,15 @@ class LabelLike(Protocol):
 @dataclass(frozen=True, slots=True)
 class TurnFeatures:
     """Routing-time inputs (v1.1 spec). token_ids is the full prompt; the
-    n-gram window uses the first 512 and the full length is a dense feature."""
+    n-gram window uses the first 512. ``context_tokens`` is the full prompt
+    length when the caller knows it (training labels carry it); it defaults
+    to ``len(token_ids)`` so short prompts need no extra field."""
 
     token_ids: list[int]
     turn_index: int
     workload_type: str
     previous_signal: float | None = None
+    context_tokens: int | None = None
 
     def __post_init__(self) -> None:
         if self.turn_index < 0:
@@ -109,6 +116,8 @@ class TurnFeatures:
             raise ValueError("previous_signal must be None or in [0.0, 1.0]")
         if not self.token_ids:
             raise ValueError("token_ids must be non-empty")
+        if self.context_tokens is not None and self.context_tokens < len(self.token_ids):
+            raise ValueError("context_tokens cannot be shorter than token_ids")
 
 
 class QualityPredictor:
@@ -162,13 +171,18 @@ class QualityPredictor:
         def idf(bucket: int) -> float:
             return math.log((n_docs + 1) / (document_frequency.get(bucket, 0) + 1)) + 1.0
 
-        # Phase 2: TF-IDF with the completed table.
+        # Phase 2: TF-IDF with the completed table, L2-normalized per sample
+        # (raw idf magnitudes reach ~40 across ~1000 active features, which
+        # lets the learner memorize tokens and saturate; unit norm keeps the
+        # activation budget bounded so held-out probabilities stay graded).
         prepared: list[tuple[dict[int, float], list[float]]] = []
         for label, counts in zip(train, documents, strict=False):
             sparse = {
                 bucket: (1.0 + math.log(count)) * idf(bucket)
                 for bucket, count in counts.items()
             }
+            norm = math.sqrt(sum(value * value for value in sparse.values())) or 1.0
+            sparse = {bucket: value / norm for bucket, value in sparse.items()}
             prepared.append((sparse, _dense(_features_of(label))))
 
         sparse_weights: dict[str, dict[int, float]] = {}
@@ -209,6 +223,11 @@ class QualityPredictor:
         """Pure: {tier: P(pass)} for every fitted tier, deterministically."""
         counts = _ngram_counts(features.token_ids)
         dense = _dense(features)
+        values = {
+            bucket: (1.0 + math.log(count)) * self._idf.get(bucket, 1.0)
+            for bucket, count in counts.items()
+        }
+        norm = math.sqrt(sum(value * value for value in values.values())) or 1.0
         predictions: dict[str, float] = {}
         for tier in self._tiers:
             activation = self._biases[tier]
@@ -216,9 +235,8 @@ class QualityPredictor:
                 weight * value
                 for weight, value in zip(self._dense[tier], dense, strict=False)
             )
-            for bucket, count in counts.items():
-                weight = self._sparse[tier].get(bucket, 0.0)
-                activation += weight * (1.0 + math.log(count)) * self._idf.get(bucket, 1.0)
+            for bucket, value in values.items():
+                activation += self._sparse[tier].get(bucket, 0.0) * (value / norm)
             predictions[tier] = _sigmoid(activation)
         return predictions
 
@@ -237,4 +255,5 @@ def _features_of(label: LabelLike) -> TurnFeatures:
         turn_index=label.turn,
         workload_type=label.workload_type,
         previous_signal=label.previous_signal,
+        context_tokens=label.context_tokens,
     )

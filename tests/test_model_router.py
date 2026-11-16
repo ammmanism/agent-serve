@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_serve.model_router import ModelState, ModelRouter, ModelSpec, Turn
+from agent_serve.model_router import ModelRouter, ModelSpec, ModelState, Turn
 from agent_serve.quality_predictor import QualityPredictor, TurnFeatures
 
 REPO = Path(__file__).resolve().parents[1]
@@ -196,6 +196,10 @@ class _StubLabel:
     token_ids: list[int]
     previous_signal: float | None
     model_pass: dict[str, bool]
+    context_tokens: int = 0
+
+    def __post_init__(self) -> None:
+        self.context_tokens = len(self.token_ids)
 
 
 def stub_labels(sessions: int = 12, turns: int = 12) -> list[_StubLabel]:
@@ -232,8 +236,8 @@ def test_predictor_fit_is_deterministic() -> None:
 
 
 def test_predictor_split_is_80_20_by_session() -> None:
-    predictor = QualityPredictor.fit(stub_labels(), ("cheap", "mid", "strong"))
-    assert len(predictor.held_out_session_ids) == 3  # 15 sessions -> 20% rounded to every 5th
+    predictor = QualityPredictor.fit(stub_labels(sessions=5), ("cheap", "mid", "strong"))
+    assert len(predictor.held_out_session_ids) == 3  # 15 sessions -> exactly 20%
     train_sessions = 15 - len(predictor.held_out_session_ids)
     assert train_sessions == 12
 
@@ -251,3 +255,22 @@ def test_predictor_learns_the_difficulty_direction() -> None:
     late = predictor.predict(TurnFeatures(list(range(300)), 11, "linear", 0.0))
     assert early["strong"] > late["strong"]
     assert early["cheap"] > late["cheap"]
+
+
+def test_context_tokens_overrides_the_window_length() -> None:
+    """The dense length feature is the FULL prompt length, not the 512 slice."""
+    predictor = QualityPredictor.fit(stub_labels(), ("cheap", "mid", "strong"))
+    short = predictor.predict(TurnFeatures(list(range(64)), 2, "linear", 0.5, context_tokens=64))
+    long_prompt = predictor.predict(
+        TurnFeatures(list(range(64)), 2, "linear", 0.5, context_tokens=2000)
+    )
+    assert short != long_prompt
+
+
+def test_ngram_window_is_capped_at_512() -> None:
+    """Tokens beyond 512 never enter the n-gram window (train == predict)."""
+    predictor = QualityPredictor.fit(stub_labels(), ("cheap", "mid", "strong"))
+    window = list(range(600))
+    full = predictor.predict(TurnFeatures(window, 3, "linear", 0.5, context_tokens=600))
+    capped = predictor.predict(TurnFeatures(window[:512], 3, "linear", 0.5, context_tokens=600))
+    assert full == capped
