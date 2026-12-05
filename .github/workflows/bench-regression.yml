@@ -24,45 +24,8 @@ jobs:
       - run: uv sync --frozen --extra dev
       - name: Run strategy matrix replay
         run: uv run python -m replay.matrix
-      - name: Compare strategy matrix against golden baseline (2% tokens_skipped tolerance)
-        run: |
-          uv run python -c "
-import csv
-import sys
-from pathlib import Path
-
-GOLDEN = Path('bench/baselines/strategy_matrix-golden.csv')
-FRESH = Path('bench/data/strategy_matrix.csv')
-
-with GOLDEN.open() as f:
-    golden = list(csv.DictReader(f))
-with FRESH.open() as f:
-    fresh = list(csv.DictReader(f))
-
-if len(golden) != len(fresh):
-    print(f'Row count mismatch: golden={len(golden)} fresh={len(fresh)}')
-    sys.exit(1)
-
-failed = False
-for g, f in zip(golden, fresh):
-    if g['strategy'] != f['strategy']:
-        print(f'Strategy mismatch: golden={g[\"strategy\"]} fresh={f[\"strategy\"]}')
-        failed = True
-        continue
-    g_skipped = int(g['tokens_skipped'])
-    f_skipped = int(f['tokens_skipped'])
-    if g_skipped == 0:
-        deviation = 0.0 if f_skipped == 0 else 1.0
-    else:
-        deviation = abs(f_skipped - g_skipped) / g_skipped
-    if deviation > 0.02:
-        print(f'FAIL: {g[\"strategy\"]} tokens_skipped deviation={deviation:.2%} (golden={g_skipped}, fresh={f_skipped})')
-        failed = True
-    else:
-        print(f'OK: {g[\"strategy\"]} tokens_skipped deviation={deviation:.2%} (golden={g_skipped}, fresh={f_skipped})')
-
-if failed:
-    print('bench-regression: FAILED - tokens_skipped deviation >2%')
-    sys.exit(1)
-print('bench-regression: PASSED - all strategies within 2% tokens_skipped tolerance')
-"
+      # Comparison logic lives in a real Python file rather than an unindented
+      # inline heredoc — the previous inline script made this YAML invalid,
+      # so every run failed at parse time with no jobs.
+      - name: Compare strategy matrix against golden baseline (2% tolerance)
+        run: uv run python scripts/check_bench_regression.py
