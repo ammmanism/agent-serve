@@ -36,3 +36,13 @@ __all__ = [
     "routing_span",
     "shutdown_tracer",
 ]
+
+# New subsystems (MCP layer, prefix-affinity routing) live under src/agent_serve/
+# while this package stays at the repo root; extend __path__ so subpackages
+# there (e.g. agent_serve.mcp) resolve alongside the root-level modules.
+from pathlib import Path as _Path
+
+_mcp_pkg_dir = _Path(__file__).resolve().parent.parent / "src" / "agent_serve"
+if _mcp_pkg_dir.is_dir():
+    __path__.append(str(_mcp_pkg_dir))
+del _Path, _mcp_pkg_dir
