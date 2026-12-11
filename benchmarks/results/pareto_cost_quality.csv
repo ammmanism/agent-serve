@@ -1,0 +1,6 @@
+policy,cost_per_1k_episodes_usd,cost_savings_vs_frontier_pct,prompt_tokens_saved_pct,task_success_rate_pct,success_ci95_low,success_ci95_high,avg_turns,p95_episode_latency_ms
+always_frontier,258.0501,0.0000,0.0000,82.1000,79.8000,84.3000,6.9470,4515.7000
+always_small,9.7378,96.2264,0.0000,58.1000,55.1000,60.9000,6.9470,7631.4000
+naive_length_router,221.5689,14.1373,0.0000,75.8000,73.1000,78.6000,6.9470,4626.1167
+prefix_only_router,185.8183,27.9914,78.0808,82.1000,79.5975,84.3000,6.9470,1434.5000
+agent_serve,84.6254,67.2058,86.7867,75.0000,72.1000,77.5000,6.9470,1132.7417
