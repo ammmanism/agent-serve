@@ -10,6 +10,10 @@ on:
       - 'traces/**'
       - 'scripts/**'
       - 'tests/**'
+      - 'Makefile'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '.github/workflows/bench-regression.yml'
   push:
     branches: [main]
 
