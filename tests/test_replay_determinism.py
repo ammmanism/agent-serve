@@ -123,6 +123,4 @@ def test_shadow_race_is_byte_identical_across_processes(tmp_path: Path) -> None:
 def test_shadow_race_matches_golden(tmp_path: Path) -> None:
     out = tmp_path / "shadow.csv"
     _shadow(out)
-    assert filecmp.cmp(
-        out, REPO / "bench" / "baselines" / "shadow_race-golden.csv", shallow=False
-    )
+    assert filecmp.cmp(out, REPO / "bench" / "baselines" / "shadow_race-golden.csv", shallow=False)

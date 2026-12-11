@@ -49,7 +49,8 @@ def _sha256_cbor(obj: Any) -> BlockHash:
 
 
 _HASH_FNS: dict[str, Callable[[Any], BlockHash]] = {
-    "sha256": _sha256_pickle, "sha256_cbor": _sha256_cbor,
+    "sha256": _sha256_pickle,
+    "sha256_cbor": _sha256_cbor,
 }
 
 _NONE_HASH: bytes | None = None
@@ -97,6 +98,7 @@ def chain_block_hashes(
         chain.append(digest)
         parent = digest
     return tuple(chain)
+
 
 class _Node:
     __slots__ = ("span", "value", "key", "children", "parent")

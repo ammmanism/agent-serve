@@ -3,6 +3,7 @@
 Fails (exit 1) on row-count/strategy drift or >2% relative tokens_skipped
 deviation. Called by .github/workflows/bench-regression.yml.
 """
+
 import csv
 import sys
 from pathlib import Path
@@ -35,8 +36,10 @@ def main() -> int:
         else:
             deviation = abs(f_skipped - g_skipped) / g_skipped
         status = "OK" if deviation <= TOLERANCE else "FAIL"
-        print(f"{status}: {g['strategy']} tokens_skipped deviation={deviation:.2%} "
-              f"(golden={g_skipped}, fresh={f_skipped})")
+        print(
+            f"{status}: {g['strategy']} tokens_skipped deviation={deviation:.2%} "
+            f"(golden={g_skipped}, fresh={f_skipped})"
+        )
         if deviation > TOLERANCE:
             failed = True
 

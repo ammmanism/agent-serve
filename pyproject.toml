@@ -96,3 +96,27 @@ dev = [
     "aiohttp>=3.14.5",
     "types-requests>=2.33.0.20261030",
 ]
+
+# Editable installs (`pip install -e ".[dev]"`) must resolve the root package
+# and the src/agent_serve subpackages unambiguously; the stitch in
+# agent_serve/__init__.py covers repo-root runs, this covers installed runs.
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = [
+    "agent_serve",
+    "agent_serve.backends",
+    "agent_serve.mcp",
+    "agent_serve.policy",
+    "agent_serve.routing",
+    "agent_serve.telemetry",
+]
+
+[tool.setuptools.package-dir]
+agent_serve = "agent_serve"
+"agent_serve.mcp" = "src/agent_serve/mcp"
+"agent_serve.policy" = "src/agent_serve/policy"
+"agent_serve.routing" = "src/agent_serve/routing"
+"agent_serve.telemetry" = "src/agent_serve/telemetry"

@@ -71,10 +71,10 @@ def bootstrap_ci(data: np.ndarray, n_resamples: int = 1000, seed: int = 42) -> t
         return (0.0, 0.0)
     try:
         from scipy.stats import bootstrap
+
         rng = np.random.default_rng(seed)
         result = bootstrap(
-            (data,), np.mean, n_resamples=n_resamples,
-            confidence_level=0.95, random_state=rng
+            (data,), np.mean, n_resamples=n_resamples, confidence_level=0.95, random_state=rng
         )
         return (float(result.confidence_interval.low), float(result.confidence_interval.high))
     except ImportError:
@@ -84,8 +84,10 @@ def bootstrap_ci(data: np.ndarray, n_resamples: int = 1000, seed: int = 42) -> t
             sample = rng.choice(data, size=len(data), replace=True)
             means.append(np.mean(sample))
         alpha = (1 - 0.95) / 2
-        return (float(np.percentile(means, 100 * alpha)),
-                float(np.percentile(means, 100 * (1 - alpha))))
+        return (
+            float(np.percentile(means, 100 * alpha)),
+            float(np.percentile(means, 100 * (1 - alpha))),
+        )
 
 
 def main() -> int:
@@ -131,18 +133,21 @@ def main() -> int:
                 output_tokens = result.requests * cfg.output_tokens
 
                 for model_class, (input_usd, output_usd) in prices.items():
-                    cost = (input_tokens / 1000.0) * input_usd + \
-                           (output_tokens / 1000.0) * output_usd
-                    detailed_results.append({
-                        "strategy": strategy_name,
-                        "workload_type": workload,
-                        "session_id": sid,
-                        "tokens_skipped": tokens_skipped,
-                        "tokens_total": tokens_total,
-                        "prefill_usd_per_1k": input_usd,
-                        "cost_per_session_usd": cost,
-                        "model_class": model_class,
-                    })
+                    cost = (input_tokens / 1000.0) * input_usd + (
+                        output_tokens / 1000.0
+                    ) * output_usd
+                    detailed_results.append(
+                        {
+                            "strategy": strategy_name,
+                            "workload_type": workload,
+                            "session_id": sid,
+                            "tokens_skipped": tokens_skipped,
+                            "tokens_total": tokens_total,
+                            "prefill_usd_per_1k": input_usd,
+                            "cost_per_session_usd": cost,
+                            "model_class": model_class,
+                        }
+                    )
 
     detailed_df = pd.DataFrame(detailed_results)
 
@@ -161,20 +166,22 @@ def main() -> int:
         cost_mean = float(np.mean(cost_vals))
         cost_ci_low, cost_ci_high = bootstrap_ci(cost_vals, N_RESAMPLES, SEED)
 
-        final_rows.append({
-            "strategy": strategy,
-            "workload_type": workload,
-            "tokens_skipped_mean": round(ts_mean, 2),
-            "tokens_skipped_ci_low": round(ts_ci_low, 2),
-            "tokens_skipped_ci_high": round(ts_ci_high, 2),
-            "prefill_usd_per_1k": group["prefill_usd_per_1k"].iloc[0],
-            "cost_per_session_mean": round(cost_mean, 8),
-            "cost_per_session_ci_low": round(cost_ci_low, 8),
-            "cost_per_session_ci_high": round(cost_ci_high, 8),
-            "price_source": "docs/PRICES.md",
-            "n_sessions": len(group),
-            "n_bootstrap": N_RESAMPLES,
-        })
+        final_rows.append(
+            {
+                "strategy": strategy,
+                "workload_type": workload,
+                "tokens_skipped_mean": round(ts_mean, 2),
+                "tokens_skipped_ci_low": round(ts_ci_low, 2),
+                "tokens_skipped_ci_high": round(ts_ci_high, 2),
+                "prefill_usd_per_1k": group["prefill_usd_per_1k"].iloc[0],
+                "cost_per_session_mean": round(cost_mean, 8),
+                "cost_per_session_ci_low": round(cost_ci_low, 8),
+                "cost_per_session_ci_high": round(cost_ci_high, 8),
+                "price_source": "docs/PRICES.md",
+                "n_sessions": len(group),
+                "n_bootstrap": N_RESAMPLES,
+            }
+        )
 
     out_df = pd.DataFrame(final_rows)
     out_df.to_csv(OUT_CSV, index=False, float_format="%.6f")
@@ -197,30 +204,46 @@ def main() -> int:
     width = 0.25
 
     for i, (workload, color) in enumerate(zip(workloads, colors, strict=False)):
-        subset = plot_df[plot_df["workload_type"] == workload].set_index(
-            "strategy").reindex(strategies)
+        subset = (
+            plot_df[plot_df["workload_type"] == workload].set_index("strategy").reindex(strategies)
+        )
         means = subset["cost_per_session_mean"].values * 1000  # per 1K sessions
         ci_low = subset["cost_per_session_ci_low"].values * 1000
         ci_high = subset["cost_per_session_ci_high"].values * 1000
         yerr = [means - ci_low, ci_high - means]
 
         offset = (i - 1) * width
-        bars = ax.bar(x + offset, means, width, label=workload.capitalize(),
-                      color=color, yerr=yerr, capsize=4,
-                      edgecolor="black", linewidth=0.5)
+        bars = ax.bar(
+            x + offset,
+            means,
+            width,
+            label=workload.capitalize(),
+            color=color,
+            yerr=yerr,
+            capsize=4,
+            edgecolor="black",
+            linewidth=0.5,
+        )
 
         # Annotate bars
         for bar, mean in zip(bars, means, strict=False):
             if not np.isnan(mean):
-                ax.annotate(f"${mean:.3f}",
-                           xy=(bar.get_x() + bar.get_width() / 2, mean),
-                           xytext=(0, 3), textcoords="offset points",
-                           ha="center", va="bottom", fontsize=8)
+                ax.annotate(
+                    f"${mean:.3f}",
+                    xy=(bar.get_x() + bar.get_width() / 2, mean),
+                    xytext=(0, 3),
+                    textcoords="offset points",
+                    ha="center",
+                    va="bottom",
+                    fontsize=8,
+                )
 
     ax.set_xlabel("Routing Strategy")
     ax.set_ylabel("Cost per 1K Sessions (USD)")
-    title = ("Cache Economics: Cost per 1K Sessions by Strategy and Workload\n"
-             "(95% bootstrap CI, 1000 resamples, seed=42)")
+    title = (
+        "Cache Economics: Cost per 1K Sessions by Strategy and Workload\n"
+        "(95% bootstrap CI, 1000 resamples, seed=42)"
+    )
     ax.set_title(title)
     ax.set_xticks(x)
     ax.set_xticklabels([s.replace("_", " ").title() for s in strategies])

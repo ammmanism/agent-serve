@@ -319,9 +319,7 @@ def main(argv: list[str] | None = None) -> int:
     input_prices = {tier: prices[tier][0] for tier in MODEL_TIERS}
     for bar in QUALITY_BARS:
         for strategy in STRATEGIES:
-            result = run_race(
-                strategy, bar, ordered, router, predictor, specs, pools, input_prices
-            )
+            result = run_race(strategy, bar, ordered, router, predictor, specs, pools, input_prices)
             rows.append(matrix_row(result))
             if strategy == "quality_aware":
                 decisions_rows.extend(list(row.values()) for row in result.decisions)
@@ -347,9 +345,7 @@ def main(argv: list[str] | None = None) -> int:
     strong_cost = next(float(row[3]) for row in rows if row[1] == "always_strong")
     strong_pass = next(float(row[2]) for row in rows if row[1] == "always_strong")
     candidates = [
-        row
-        for row in rows
-        if row[1] == "quality_aware" and float(row[2]) >= strong_pass - 0.01
+        row for row in rows if row[1] == "quality_aware" and float(row[2]) >= strong_pass - 0.01
     ]
     if candidates:
         headline = max(candidates, key=lambda row: strong_cost - float(row[3]))

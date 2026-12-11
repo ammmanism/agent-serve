@@ -176,5 +176,3 @@ class PDRouter:
     def _pick_least_loaded(self, pools: list[PoolSpec], state: PDState) -> str:
         """Pick pool with minimum inflight."""
         return min(pools, key=lambda p: state.inflight.get(p.pool_id, 0)).pool_id
-
-

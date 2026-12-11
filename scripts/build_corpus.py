@@ -33,8 +33,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     sessions = {(r.workload_type, r.session_id) for r in records}
     print(
-        f"corpus: {len(sessions)} sessions, {len(records)} turns "
-        f"-> {args.out} + {args.stats_out}"
+        f"corpus: {len(sessions)} sessions, {len(records)} turns -> {args.out} + {args.stats_out}"
     )
     return 0
 

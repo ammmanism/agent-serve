@@ -108,9 +108,7 @@ def test_synth_is_deterministic_and_covers_three_workloads() -> None:
     assert first == second
     assert {r.workload_type for r in first} == {"linear", "superlinear", "tool_call"}
 
-    turns = [
-        r.turn for r in first if r.session_id == first[0].session_id
-    ]
+    turns = [r.turn for r in first if r.session_id == first[0].session_id]
     assert turns == [0, 1, 2, 3]
 
 

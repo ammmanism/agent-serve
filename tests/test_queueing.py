@@ -85,11 +85,11 @@ def test_shedding_fires_at_deadline_not_earlier_not_later() -> None:
 
     # Enqueue 3 requests with different SLOs (time in seconds)
     clock.advance(0.0)
-    r1 = Request("r1", clock.now(), slo_ms=100, payload={})      # deadline 0.1s
+    r1 = Request("r1", clock.now(), slo_ms=100, payload={})  # deadline 0.1s
     clock.advance(0.010)  # 10ms
-    r2 = Request("r2", clock.now(), slo_ms=50, payload={})       # deadline 0.01+0.05=0.06s
+    r2 = Request("r2", clock.now(), slo_ms=50, payload={})  # deadline 0.01+0.05=0.06s
     clock.advance(0.010)  # 10ms
-    r3 = Request("r3", clock.now(), slo_ms=200, payload={})      # deadline 0.02+0.2=0.22s
+    r3 = Request("r3", clock.now(), slo_ms=200, payload={})  # deadline 0.02+0.2=0.22s
 
     queue.enqueue(r1)
     queue.enqueue(r2)
@@ -118,6 +118,7 @@ def test_shedding_fires_at_deadline_not_earlier_not_later() -> None:
 
 # ---- Test 3: Recompute path never waits ----
 
+
 def test_recompute_path_never_waits() -> None:
     """Route to non-affine backend immediately, regardless of queue depth."""
     if EDFQueue is None:
@@ -143,6 +144,7 @@ def test_recompute_path_never_waits() -> None:
 
 
 # ---- Test 4: Admission control with 429 shed ----
+
 
 def test_admission_control_sheds_at_max_queue() -> None:
     """If depth >= MAX_QUEUE, shed with structured response (429 + Retry-After)."""
@@ -172,6 +174,7 @@ def test_admission_control_sheds_at_max_queue() -> None:
 
 # ---- Test 5: FakeClock interface ----
 
+
 def test_fake_clock_interface() -> None:
     """FakeClock supports now() and advance(dt)."""
     if FakeClock is None:
@@ -187,6 +190,7 @@ def test_fake_clock_interface() -> None:
 
 # ---- Test 6: Clock protocol ----
 
+
 def test_clock_protocol() -> None:
     """Clock is a protocol with now() -> float."""
     if Clock is None:
@@ -195,6 +199,7 @@ def test_clock_protocol() -> None:
     class MyClock:
         def __init__(self):
             self.t = 0.0
+
         def now(self) -> float:
             return self.t
 
@@ -206,18 +211,20 @@ def test_clock_protocol() -> None:
 
 # ---- Test 7: SLOClass enum ----
 
+
 def test_slo_class_enum() -> None:
     """SLOClass exists for categorizing sheds per SLO bucket."""
     if SLOClass is None:
         pytest.skip("SLOClass not implemented yet")
 
     # Just verify it exists and has expected values
-    assert hasattr(SLOClass, 'FAST')
-    assert hasattr(SLOClass, 'NORMAL')
-    assert hasattr(SLOClass, 'RELAXED')
+    assert hasattr(SLOClass, "FAST")
+    assert hasattr(SLOClass, "NORMAL")
+    assert hasattr(SLOClass, "RELAXED")
 
 
 # ---- Test 8: ShedEvent structure ----
+
 
 def test_shed_event_structure() -> None:
     """ShedEvent has request_id, slo_ms, slo_class, timestamp."""
@@ -229,6 +236,7 @@ def test_shed_event_structure() -> None:
 
 
 # ---- Test 9: queue_wait_vs_recompute probe ----
+
 
 def test_queue_wait_vs_recompute_produces_csv() -> None:
     """Probe produces bench/data/queue_sweep.csv with expected columns."""
@@ -248,7 +256,7 @@ def test_queue_wait_vs_recompute_produces_csv() -> None:
 
     # Verify CSV exists and has correct structure
     assert os.path.exists(csv_path), "CSV not created"
-    with open(csv_path, newline='') as f:
+    with open(csv_path, newline="") as f:
         reader = csv.DictReader(f)
         rows = list(reader)
 
@@ -264,6 +272,7 @@ def test_queue_wait_vs_recompute_produces_csv() -> None:
 
 
 # ---- Test 10: No real sleeps in queueing module ----
+
 
 def test_no_real_sleeps_in_queueing_module() -> None:
     """grep proof: no time.sleep or asyncio.sleep in agent_serve/queueing.py"""

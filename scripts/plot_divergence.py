@@ -56,12 +56,15 @@ def main() -> int:
             continue
         xs = [t for t, _ in timeline]
         ys = [s for _, s in timeline]
-        ax.step(xs, ys, where="post", label=strategy.replace("_", " ").title(),
-                color=color, linewidth=2)
+        ax.step(
+            xs, ys, where="post", label=strategy.replace("_", " ").title(), color=color, linewidth=2
+        )
 
     ax.set_xlabel("Virtual Time (s)")
     ax.set_ylabel("Cumulative Tokens Skipped")
-    ax.set_title("Shadow Race: Cache Reuse Divergence Over Identical Traffic\n(Sticky affinity compounds reuse; Round-robin stays flat)")
+    ax.set_title(
+        "Shadow Race: Cache Reuse Divergence Over Identical Traffic\n(Sticky affinity compounds reuse; Round-robin stays flat)"
+    )
     ax.grid(True, alpha=0.3)
     ax.legend(loc="upper left")
     ax.set_ylim(bottom=0)
@@ -71,19 +74,25 @@ def main() -> int:
     sticky_final = all_timelines["sticky"][-1][1] if all_timelines["sticky"] else 0
     rr_final = all_timelines["round_robin"][-1][1] if all_timelines["round_robin"] else 0
 
-    ax.annotate(f"Sticky: {sticky_final:,} tokens skipped\n({(sticky_final/rr_final - 1)*100:.0f}% more than RR)",
-                xy=(all_timelines["sticky"][-1][0], sticky_final),
-                xytext=(all_timelines["sticky"][-1][0] * 0.7, sticky_final * 0.8),
-                arrowprops=dict(arrowstyle="->", color=sns.color_palette("colorblind")[2]),
-                fontsize=10, ha="center",
-                bbox=dict(boxstyle="round", facecolor="white", alpha=0.8))
+    ax.annotate(
+        f"Sticky: {sticky_final:,} tokens skipped\n({(sticky_final / rr_final - 1) * 100:.0f}% more than RR)",
+        xy=(all_timelines["sticky"][-1][0], sticky_final),
+        xytext=(all_timelines["sticky"][-1][0] * 0.7, sticky_final * 0.8),
+        arrowprops=dict(arrowstyle="->", color=sns.color_palette("colorblind")[2]),
+        fontsize=10,
+        ha="center",
+        bbox=dict(boxstyle="round", facecolor="white", alpha=0.8),
+    )
 
-    ax.annotate(f"Round-robin: {rr_final:,} tokens skipped",
-                xy=(all_timelines["round_robin"][-1][0], rr_final),
-                xytext=(all_timelines["round_robin"][-1][0] * 0.7, rr_final * 1.1),
-                arrowprops=dict(arrowstyle="->", color=sns.color_palette("colorblind")[0]),
-                fontsize=10, ha="center",
-                bbox=dict(boxstyle="round", facecolor="white", alpha=0.8))
+    ax.annotate(
+        f"Round-robin: {rr_final:,} tokens skipped",
+        xy=(all_timelines["round_robin"][-1][0], rr_final),
+        xytext=(all_timelines["round_robin"][-1][0] * 0.7, rr_final * 1.1),
+        arrowprops=dict(arrowstyle="->", color=sns.color_palette("colorblind")[0]),
+        fontsize=10,
+        ha="center",
+        bbox=dict(boxstyle="round", facecolor="white", alpha=0.8),
+    )
 
     plt.tight_layout()
     fig.savefig(OUT_PNG)

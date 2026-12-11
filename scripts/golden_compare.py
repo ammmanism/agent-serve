@@ -114,10 +114,7 @@ def _check_within_tolerance(
                     f"fresh={fresh_value} committed={base} deviation={deviation:.2%}"
                 )
                 return False
-    print(
-        f"golden-compare: {label} within {tolerance:.0%} of golden "
-        f"(worst deviation {worst:.4%})"
-    )
+    print(f"golden-compare: {label} within {tolerance:.0%} of golden (worst deviation {worst:.4%})")
     return True
 
 

@@ -43,8 +43,7 @@ def main() -> int:
         print("drift: sim/strategies.py not found", file=sys.stderr)
         return 1
     print(
-        "drift-check: exactly one def score in agent_serve/score.py; "
-        "sim imports agent_serve.score"
+        "drift-check: exactly one def score in agent_serve/score.py; sim imports agent_serve.score"
     )
     return 0
 

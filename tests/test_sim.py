@@ -35,9 +35,7 @@ PRICES = REPO / "docs" / "PRICES.md"
 
 
 def _small_corpus() -> list:
-    return generate_corpus(
-        SynthConfig(sessions_per_type=2, turns_per_session=3, seed=5)
-    )
+    return generate_corpus(SynthConfig(sessions_per_type=2, turns_per_session=3, seed=5))
 
 
 def test_score_is_defined_exactly_once() -> None:

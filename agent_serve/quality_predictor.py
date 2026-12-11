@@ -63,8 +63,8 @@ def _ngram_counts(tokens: Sequence[int]) -> dict[int, int]:
 
 def _dense(features: TurnFeatures) -> list[float]:
     previous = features.previous_signal
-    context = features.context_tokens if features.context_tokens is not None else len(
-        features.token_ids
+    context = (
+        features.context_tokens if features.context_tokens is not None else len(features.token_ids)
     )
     return [
         features.turn_index / _TURN_NORM,
@@ -192,8 +192,7 @@ class QualityPredictor:
         prepared: list[tuple[dict[int, float], list[float]]] = []
         for label, counts in zip(train, documents, strict=False):
             sparse = {
-                bucket: (1.0 + math.log(count)) * idf(bucket)
-                for bucket, count in counts.items()
+                bucket: (1.0 + math.log(count)) * idf(bucket) for bucket, count in counts.items()
             }
             norm = math.sqrt(sum(value * value for value in sparse.values())) or 1.0
             sparse = {bucket: value / norm for bucket, value in sparse.items()}
@@ -212,12 +211,10 @@ class QualityPredictor:
                     target = 1.0 if label.model_pass[tier] else 0.0
                     activation = bias
                     activation += sum(
-                        weight * value
-                        for weight, value in zip(dense_w, dense, strict=False)
+                        weight * value for weight, value in zip(dense_w, dense, strict=False)
                     )
                     activation += sum(
-                        sparse_w.get(bucket, 0.0) * value
-                        for bucket, value in sparse.items()
+                        sparse_w.get(bucket, 0.0) * value for bucket, value in sparse.items()
                     )
                     error = _sigmoid(activation) - target
                     for bucket, value in sparse.items():
@@ -229,9 +226,7 @@ class QualityPredictor:
             sparse_weights[tier] = sparse_w
             dense_weights[tier] = dense_w
             biases[tier] = bias
-        return cls(
-            model_tiers, sparse_weights, dense_weights, biases, document_frequency, held_out
-        )
+        return cls(model_tiers, sparse_weights, dense_weights, biases, document_frequency, held_out)
 
     def predict(self, features: TurnFeatures) -> dict[str, float]:
         """Pure: {tier: P(pass)} for every fitted tier, deterministically."""
@@ -246,8 +241,7 @@ class QualityPredictor:
         for tier in self._tiers:
             activation = self._biases[tier]
             activation += sum(
-                weight * value
-                for weight, value in zip(self._dense[tier], dense, strict=False)
+                weight * value for weight, value in zip(self._dense[tier], dense, strict=False)
             )
             for bucket, value in values.items():
                 activation += self._sparse[tier].get(bucket, 0.0) * (value / norm)
