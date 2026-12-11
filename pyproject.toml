@@ -53,7 +53,16 @@ select = ["E", "F", "W", "I", "B", "UP"]
 
 [tool.mypy]
 python_version = "3.11"
-files = ["agent_serve", "src/agent_serve/mcp", "scripts", "nano", "traces", "replay", "sim"]
+files = [
+    "agent_serve",
+    "src/agent_serve/mcp",
+    "src/agent_serve/routing",
+    "scripts",
+    "nano",
+    "traces",
+    "replay",
+    "sim",
+]
 exclude = [
     "scripts/plot_money.py",
     "scripts/plot_failures.py",
