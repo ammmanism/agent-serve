@@ -1,0 +1,5 @@
+policy,kv_prefix_hit_rate_pct,prompt_tokens_recomputed_pct,prompt_tokens_saved_pct,p95_worker_load_imbalance,estimated_ttft_ms
+round_robin,29.3952,70.6048,29.3952,1.0008,92815.0894
+least_connections,28.6686,71.3314,28.6686,1.0098,93299.2503
+consistent_hash_unbounded,43.3182,56.6818,43.3182,3.2236,361616.1760
+agent_serve_prefix_affinity,86.5862,13.4138,86.5862,1.3350,2767.0687
