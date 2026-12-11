@@ -49,8 +49,8 @@ class SystemClock:
 class SLOClass(Enum):
     """SLO buckets for shed metering."""
 
-    FAST = "fast"        # < 50ms
-    NORMAL = "normal"    # 50-200ms
+    FAST = "fast"  # < 50ms
+    NORMAL = "normal"  # 50-200ms
     RELAXED = "relaxed"  # > 200ms
 
     @classmethod

@@ -47,10 +47,12 @@ def _init_tracer() -> trace.Tracer:
         from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
         # Create resource with service name
-        resource = Resource.create({
-            "service.name": "agent-serve-proxy",
-            "service.version": "0.1.0",
-        })
+        resource = Resource.create(
+            {
+                "service.name": "agent-serve-proxy",
+                "service.version": "0.1.0",
+            }
+        )
 
         _tracer_provider = TracerProvider(resource=resource)
 
@@ -122,11 +124,14 @@ def routing_span(
         span.set_attribute("latency_ms", latency_ms)
 
         # Add timestamp event
-        span.add_event("routing.decision.made", {
-            "session_id": session_id,
-            "instance": chosen_instance,
-            "strategy": strategy,
-        })
+        span.add_event(
+            "routing.decision.made",
+            {
+                "session_id": session_id,
+                "instance": chosen_instance,
+                "strategy": strategy,
+            },
+        )
 
         yield span
 

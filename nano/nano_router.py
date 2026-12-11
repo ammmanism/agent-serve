@@ -54,11 +54,7 @@ class ConsistentHashRing:
 
     def _rebuild(self) -> None:
         """Recompute ring positions and ownership from the current node set."""
-        pairs = [
-            (f"{node}#{replica}", node)
-            for node in self._nodes
-            for replica in range(VNODES)
-        ]
+        pairs = [(f"{node}#{replica}", node) for node in self._nodes for replica in range(VNODES)]
         # Sorted by the portable digest: layout depends only on the node set,
         # never on insertion order or interpreter hash salt.
         self._ring: list[int] = sorted(_hash(name) for name, _ in pairs)
@@ -82,9 +78,7 @@ class ConsistentHashRing:
 
     def route(self, key: str) -> str:
         """Unbounded hash mapping — the stable baseline the walk only bends."""
-        return self._owner[
-            self._ring[bisect_right(self._ring, _hash(key)) % len(self._ring)]
-        ]
+        return self._owner[self._ring[bisect_right(self._ring, _hash(key)) % len(self._ring)]]
 
     def assign(self, key: str, load_map: dict[str, int]) -> str:
         """Route key clockwise, skipping nodes at bound; bump the winner's load.
@@ -111,6 +105,8 @@ class ConsistentHashRing:
         node = min(self._nodes, key=lambda name: load_map[name])
         load_map[node] += 1
         return node
+
+
 # <<< frozen
 
 

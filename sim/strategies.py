@@ -56,9 +56,7 @@ def sticky(state: SimState, request: Request) -> str:
     """Pin the whole session to one instance on its first turn."""
     if request.session_id not in state.session_pin:
         ids = sorted(state.backends)
-        state.session_pin[request.session_id] = ids[
-            state.round_robin_cursor % len(ids)
-        ]
+        state.session_pin[request.session_id] = ids[state.round_robin_cursor % len(ids)]
         state.round_robin_cursor += 1
     return state.session_pin[request.session_id]
 

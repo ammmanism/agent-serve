@@ -19,8 +19,8 @@ def test_backend_protocol_exists() -> None:
         pytest.skip("Backend not implemented yet")
 
     # Check Protocol has required methods
-    assert hasattr(Backend, 'generate')
-    assert hasattr(Backend, 'stats')
+    assert hasattr(Backend, "generate")
+    assert hasattr(Backend, "stats")
 
 
 def test_backend_protocol_is_protocol() -> None:
@@ -39,6 +39,7 @@ def test_backend_stats_dataclass() -> None:
         pytest.skip("BackendStats not implemented yet")
 
     from dataclasses import is_dataclass
+
     assert is_dataclass(BackendStats)
 
     # Check fields exist

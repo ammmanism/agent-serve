@@ -22,6 +22,7 @@ TARGETS = ["nano"]
 try:
     # TDD: the core lands mid-task; until then nano carries the failures.
     from agent_serve import consistent_hash as _core
+
     TARGETS.append("core")
 except ImportError:
     _core = None
@@ -72,7 +73,7 @@ def test_minimal_movement_under_node_removal(
     displaced count stays within two times its ideal share (plus multinomial
     noise headroom finite-sample hashing is owed).
     """
-    keys = keys[: 2_000]
+    keys = keys[:2_000]
     nodes = [f"node-{i}" for i in range(n)]
     victim = nodes[victim_index % n]
     ring = make_ring(target, nodes)

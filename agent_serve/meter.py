@@ -191,7 +191,10 @@ class TokenMeter:
             logger.warning(
                 "Token meter divergence: meter_skipped=%d, engine_hits=%d, "
                 "divergence=%.2f%% (tolerance=%.1f%%)",
-                meter_skipped, engine_hits, divergence, tolerance_pct
+                meter_skipped,
+                engine_hits,
+                divergence,
+                tolerance_pct,
             )
 
         return CrossCheckResult(

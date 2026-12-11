@@ -145,8 +145,10 @@ def burst_demo() -> None:
         next_req: Request | None = queue.dequeue()
         if next_req:
             waited = clock.now() - next_req.arrival_time
-            print(f"  Dequeued: {next_req.request_id} (deadline={next_req.deadline:.3f}s, "
-                  f"waited={waited:.3f}s)")
+            print(
+                f"  Dequeued: {next_req.request_id} (deadline={next_req.deadline:.3f}s, "
+                f"waited={waited:.3f}s)"
+            )
         else:
             print("  Shed (deadline passed)")
         clock.advance(0.01)  # simulate 10ms processing
@@ -154,8 +156,10 @@ def burst_demo() -> None:
     # Show shed events
     print("\n--- Shed Events ---")
     for e in queue.get_shed_events():
-        print(f"  {e.request_id}: slo={e.slo_ms}ms, class={e.slo_class.value}, "
-              f"time={e.timestamp:.3f}s, depth={e.queue_depth}")
+        print(
+            f"  {e.request_id}: slo={e.slo_ms}ms, class={e.slo_class.value}, "
+            f"time={e.timestamp:.3f}s, depth={e.queue_depth}"
+        )
 
 
 def slo_shed_demo() -> None:
@@ -169,7 +173,7 @@ def slo_shed_demo() -> None:
     clock.advance(0.0)
     queue.enqueue(Request("r1", clock.now(), 100, {}))
     clock.advance(0.010)
-    queue.enqueue(Request("r2", clock.now(), 50, {}))   # deadline 0.06
+    queue.enqueue(Request("r2", clock.now(), 50, {}))  # deadline 0.06
     clock.advance(0.010)
     queue.enqueue(Request("r3", clock.now(), 200, {}))  # deadline 0.22
 
@@ -192,8 +196,7 @@ def slo_shed_demo() -> None:
     clock.advance(0.14)
     req = queue.dequeue()
     print(
-        f"Dequeued at t={clock.now():.3f}: "
-        f"{req.request_id if req else 'SHED (r3 deadline passed)'}"
+        f"Dequeued at t={clock.now():.3f}: {req.request_id if req else 'SHED (r3 deadline passed)'}"
     )
 
     print("\nShed events:")

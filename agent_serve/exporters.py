@@ -121,7 +121,10 @@ class MetricsExporter:
             logger.warning(
                 "Cache eviction detected for %s: hit_rate=%.3f < expected=%.3f. "
                 "Bumping generation to %d",
-                instance_id, stats.prefix_cache_hit_rate, expected_rate, generation
+                instance_id,
+                stats.prefix_cache_hit_rate,
+                expected_rate,
+                generation,
             )
             self.bump_fn(instance_id, generation)
 

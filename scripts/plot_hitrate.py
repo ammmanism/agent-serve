@@ -72,13 +72,15 @@ def main() -> int:
             # The simulator doesn't easily expose per-turn hits
             # Let's use the timeline from the result
             for turn_idx, (timestamp, skipped) in enumerate(result.timeline):
-                all_results.append({
-                    "strategy": strategy_name,
-                    "session_id": sid,
-                    "turn": turn_idx + 1,
-                    "tokens_skipped_cumulative": skipped,
-                    "timestamp": timestamp,
-                })
+                all_results.append(
+                    {
+                        "strategy": strategy_name,
+                        "session_id": sid,
+                        "turn": turn_idx + 1,
+                        "tokens_skipped_cumulative": skipped,
+                        "timestamp": timestamp,
+                    }
+                )
 
     # Compute hit rate per turn per strategy
     # Hit rate = tokens_skipped / tokens_total for that turn
@@ -111,29 +113,44 @@ def main() -> int:
 
     for strategy, color in zip(strategies, sns.color_palette("colorblind", n_colors=4)):
         rates = hit_rates[strategy]
-        ax.plot(turns, rates, "o-", color=color, label=strategy.replace("_", " ").title(),
-                linewidth=2, markersize=6)
+        ax.plot(
+            turns,
+            rates,
+            "o-",
+            color=color,
+            label=strategy.replace("_", " ").title(),
+            linewidth=2,
+            markersize=6,
+        )
 
     ax.set_xlabel("Turn Index")
     ax.set_ylabel("Cache Hit Rate")
-    ax.set_title("Cache Hit Rate by Turn Index and Strategy\n(Cumulative prefix reuse grows with session length)")
+    ax.set_title(
+        "Cache Hit Rate by Turn Index and Strategy\n(Cumulative prefix reuse grows with session length)"
+    )
     ax.set_xticks(turns)
     ax.set_ylim(0, 0.7)
     ax.legend(loc="upper left")
     ax.grid(True, alpha=0.3)
 
     # Annotate key insight
-    ax.annotate("sticky_prefix: compounding reuse",
-                xy=(12, hit_rates["sticky_prefix"][-1]),
-                xytext=(8, hit_rates["sticky_prefix"][-1] + 0.05),
-                arrowprops=dict(arrowstyle="->", color="black"),
-                fontsize=10, ha="center")
+    ax.annotate(
+        "sticky_prefix: compounding reuse",
+        xy=(12, hit_rates["sticky_prefix"][-1]),
+        xytext=(8, hit_rates["sticky_prefix"][-1] + 0.05),
+        arrowprops=dict(arrowstyle="->", color="black"),
+        fontsize=10,
+        ha="center",
+    )
 
-    ax.annotate("round_robin: no reuse",
-                xy=(12, hit_rates["round_robin"][-1]),
-                xytext=(8, hit_rates["round_robin"][-1] + 0.05),
-                arrowprops=dict(arrowstyle="->", color="gray"),
-                fontsize=10, ha="center")
+    ax.annotate(
+        "round_robin: no reuse",
+        xy=(12, hit_rates["round_robin"][-1]),
+        xytext=(8, hit_rates["round_robin"][-1] + 0.05),
+        arrowprops=dict(arrowstyle="->", color="gray"),
+        fontsize=10,
+        ha="center",
+    )
 
     plt.tight_layout()
     fig.savefig(OUT_PNG)

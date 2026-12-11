@@ -139,24 +139,42 @@ def main() -> int:
         val = row["cost_value_num"]
         bar = ax.barh(i, val, height=0.6, color=color, edgecolor="black", linewidth=0.5)
         # Annotate
-        ax.text(val + max(measured["cost_value_num"]) * 0.01, i, f"{val:,.0f} {row['cost_unit']}",
-                va="center", ha="left", fontsize=8)
+        ax.text(
+            val + max(measured["cost_value_num"]) * 0.01,
+            i,
+            f"{val:,.0f} {row['cost_unit']}",
+            va="center",
+            ha="left",
+            fontsize=8,
+        )
 
     for i, (_idx, row) in enumerate(not_measured.iterrows()):
         y = len(measured) + i
-        bar = ax.barh(y, 1, height=0.6, color="lightgray", edgecolor="gray", linewidth=0.5, hatch="//")
-        ax.text(0.5, y, f"not measured ({row['cost_unit']})",
-                va="center", ha="left", fontsize=8, color="gray")
+        bar = ax.barh(
+            y, 1, height=0.6, color="lightgray", edgecolor="gray", linewidth=0.5, hatch="//"
+        )
+        ax.text(
+            0.5,
+            y,
+            f"not measured ({row['cost_unit']})",
+            va="center",
+            ha="left",
+            fontsize=8,
+            color="gray",
+        )
 
     ax.set_yticks(range(len(all_labels)))
     ax.set_yticklabels(all_labels, fontsize=9)
     ax.set_xlabel("Measured Cost (tokens or p99_latency_ms)")
-    ax.set_title("Strategy Failure Modes: Measured Costs and Mitigations\n(Grey hatched bars = not measured)")
+    ax.set_title(
+        "Strategy Failure Modes: Measured Costs and Mitigations\n(Grey hatched bars = not measured)"
+    )
     ax.grid(True, alpha=0.3, axis="x")
     ax.set_xlim(left=0)
 
     # Legend
     from matplotlib.patches import Patch
+
     legend_elements = [
         Patch(facecolor=strategy_colors["sticky"], label="sticky"),
         Patch(facecolor=strategy_colors["sticky_prefix"], label="sticky_prefix"),

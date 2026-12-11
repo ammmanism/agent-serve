@@ -19,7 +19,9 @@ from agent_serve.meter import TokenMeter, create_meter
 from agent_serve.otel import emit_routing_decision
 
 # Configuration from environment
-VLLM_ENDPOINTS = os.getenv("VLLM_ENDPOINTS", "http://localhost:8000,http://localhost:8001").split(",")
+VLLM_ENDPOINTS = os.getenv("VLLM_ENDPOINTS", "http://localhost:8000,http://localhost:8001").split(
+    ","
+)
 STRATEGY = os.getenv("STRATEGY", "round_robin")
 MODEL_NAME = os.getenv("MODEL_NAME", "Qwen/Qwen2.5-0.5B-Instruct")
 
@@ -55,9 +57,7 @@ class Router:
 
         if self.strategy == "sticky":
             if session_id not in self._session_pin:
-                self._session_pin[session_id] = healthy[
-                    self._rr_index % len(healthy)
-                ].url
+                self._session_pin[session_id] = healthy[self._rr_index % len(healthy)].url
                 self._rr_index += 1
             pinned_url = self._session_pin[session_id]
             for b in healthy:
@@ -147,9 +147,7 @@ class ProxyServer:
                     completion_tokens, session_id=session_id, strategy=strategy
                 )
                 if prefix_hit > 0:
-                    self.meter.record_skipped(
-                        prefix_hit, session_id=session_id, strategy=strategy
-                    )
+                    self.meter.record_skipped(prefix_hit, session_id=session_id, strategy=strategy)
 
             # Emit OTel span
             emit_routing_decision(

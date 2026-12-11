@@ -47,16 +47,13 @@ def read_rows(path: Path) -> list[dict[str, str]]:
 def headline_bar(matrix: list[dict[str, str]]) -> str:
     """Same rule as bench/run_model_matrix.main(): quality_aware within 1
     pass-rate point of always_strong at the largest $ saving."""
-    strong = next(
-        row for row in matrix if row["strategy"] == "always_strong"
-    )
+    strong = next(row for row in matrix if row["strategy"] == "always_strong")
     strong_pass = float(strong["pass_rate"])
     strong_cost = float(strong["usd_per_1k_sessions"])
     candidates = [
         row
         for row in matrix
-        if row["strategy"] == "quality_aware"
-        and float(row["pass_rate"]) >= strong_pass - 0.01
+        if row["strategy"] == "quality_aware" and float(row["pass_rate"]) >= strong_pass - 0.01
     ]
     if not candidates:
         raise ValueError("no quality_aware row within 1 point of always_strong")
@@ -90,16 +87,15 @@ def plot_pareto(matrix: list[dict[str, str]]) -> None:
         )
         for row in rows:
             points.append((float(row["usd_per_1k_sessions"]), float(row["pass_rate"])))
-            labels.append(
-                row["quality_bar"] if strategy == "quality_aware" else strategy
-            )
+            labels.append(row["quality_bar"] if strategy == "quality_aware" else strategy)
 
     # Pareto frontier: no other point dominates (both coordinates better).
     frontier = sorted(
         point
         for point in points
         if not any(
-            other[0] <= point[0] and other[1] > point[1]
+            other[0] <= point[0]
+            and other[1] > point[1]
             or other[0] < point[0]
             and other[1] >= point[1]
             for other in points
@@ -116,11 +112,7 @@ def plot_pareto(matrix: list[dict[str, str]]) -> None:
     )
 
     strong_cost = float(
-        next(
-            row["usd_per_1k_sessions"]
-            for row in matrix
-            if row["strategy"] == "always_strong"
-        )
+        next(row["usd_per_1k_sessions"] for row in matrix if row["strategy"] == "always_strong")
     )
     strong_pass = float(
         next(row["pass_rate"] for row in matrix if row["strategy"] == "always_strong")
@@ -136,9 +128,7 @@ def plot_pareto(matrix: list[dict[str, str]]) -> None:
 
     # Label the quality_aware points with their bars (the frontier knob);
     # alternate offsets so adjacent bars (0.90/0.95) do not collide.
-    for index, row in enumerate(
-        row for row in matrix if row["strategy"] == "quality_aware"
-    ):
+    for index, row in enumerate(row for row in matrix if row["strategy"] == "quality_aware"):
         dy = 7 if index % 2 == 0 else -13
         ax.annotate(
             row["quality_bar"],
@@ -172,6 +162,7 @@ def plot_heatmap(decisions: list[dict[str, str]], bar: str) -> None:
 
     # Aggregate per (workload, turn) by majority vote over the 4 sessions
     from collections import Counter
+
     votes = {(w, t): Counter() for w in workloads for t in range(max_turn + 1)}
     for row in rows:
         wl = row["workload_type"]
@@ -185,9 +176,7 @@ def plot_heatmap(decisions: list[dict[str, str]], bar: str) -> None:
                 grid[wl_idx][turn] = TIER_CODES[votes[(wl, turn)].most_common(1)[0][0]]
 
     fig, ax = plt.subplots(figsize=(10, 3.6))
-    cmap = matplotlib.colors.ListedColormap(
-        sns.color_palette("colorblind", n_colors=3)
-    )
+    cmap = matplotlib.colors.ListedColormap(sns.color_palette("colorblind", n_colors=3))
     image = ax.imshow(
         grid,
         cmap=cmap,

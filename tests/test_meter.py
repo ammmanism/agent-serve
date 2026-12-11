@@ -42,6 +42,7 @@ def test_cross_check_result_dataclass() -> None:
         pytest.skip("CrossCheckResult not implemented yet")
 
     from dataclasses import is_dataclass
+
     assert is_dataclass(CrossCheckResult)
 
 

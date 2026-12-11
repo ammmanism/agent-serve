@@ -69,20 +69,23 @@ def is_excluded_claim(line: str) -> bool:
         return True
 
     # Exclude patterns for specific files/lines that are not claims needing CSV citations
-    if any(p in line for p in [
-        "2x vLLM",  # docker-compose config reference
-        "make golden-compare",  # Makefile target description
-        "make bench-regression",  # Makefile target description
-        "value_of_latency =",  # documented assumption
-        "cost_per_token =",  # documented assumption
-        "Crossover point =",  # derived formula
-        "**Hypothesis**:",  # LESSONS.md hypothesis statements
-        "**Result**:",  # LESSONS.md result statements
-        "**Why it failed**:",  # LESSONS.md failure analysis
-        "5,307,430ms",  # specific number from scale_100x.csv
-        "5,531,328ms",  # specific number from scale_100x.csv
-        "40% traffic",  # documented threshold
-    ]):
+    if any(
+        p in line
+        for p in [
+            "2x vLLM",  # docker-compose config reference
+            "make golden-compare",  # Makefile target description
+            "make bench-regression",  # Makefile target description
+            "value_of_latency =",  # documented assumption
+            "cost_per_token =",  # documented assumption
+            "Crossover point =",  # derived formula
+            "**Hypothesis**:",  # LESSONS.md hypothesis statements
+            "**Result**:",  # LESSONS.md result statements
+            "**Why it failed**:",  # LESSONS.md failure analysis
+            "5,307,430ms",  # specific number from scale_100x.csv
+            "5,531,328ms",  # specific number from scale_100x.csv
+            "40% traffic",  # documented threshold
+        ]
+    ):
         return True
 
     return False
@@ -118,7 +121,7 @@ def check_file(path: Path) -> list[str]:
                 break
 
         if not has_citation:
-            violations.append(f"{path}:{i+1}: {line.strip()[:120]}")
+            violations.append(f"{path}:{i + 1}: {line.strip()[:120]}")
 
     return violations
 

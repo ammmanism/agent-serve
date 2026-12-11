@@ -27,6 +27,7 @@ def vllm_server():
     # Check if server already running
     try:
         import requests as r
+
         r.get("http://localhost:8000/v1/models", timeout=2)
         yield "http://localhost:8000"
         return
@@ -35,20 +36,31 @@ def vllm_server():
 
     # Start vLLM server
     model = "Qwen/Qwen2.5-0.5B-Instruct"
-    proc = subprocess.Popen([
-        "python", "-m", "vllm.entrypoints.openai.api_server",
-        "--model", model,
-        "--dtype", "auto",
-        "--max-model-len", "2048",
-        "--gpu-memory-utilization", "0.8",
-        "--host", "0.0.0.0",
-        "--port", "8000",
-    ])
+    proc = subprocess.Popen(
+        [
+            "python",
+            "-m",
+            "vllm.entrypoints.openai.api_server",
+            "--model",
+            model,
+            "--dtype",
+            "auto",
+            "--max-model-len",
+            "2048",
+            "--gpu-memory-utilization",
+            "0.8",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "8000",
+        ]
+    )
 
     # Wait for server to be ready
     for _ in range(60):
         try:
             import requests as r
+
             resp = r.get("http://localhost:8000/v1/models", timeout=2)
             if resp.status_code == 200:
                 break
@@ -115,10 +127,11 @@ def test_cache_truth_loop(vllm_server):
     # Parse prefix_cache_hits from metrics
     # Look for gpu_prefix_cache_hits or similar
     import re
-    cache_hits_match = re.search(r'gpu_prefix_cache_hits\s+(\d+)', metrics_text)
+
+    cache_hits_match = re.search(r"gpu_prefix_cache_hits\s+(\d+)", metrics_text)
     if not cache_hits_match:
         # Try alternative metric names
-        cache_hits_match = re.search(r'prefix_cache_hits\s+(\d+)', metrics_text)
+        cache_hits_match = re.search(r"prefix_cache_hits\s+(\d+)", metrics_text)
 
     # If we can't find the metric, skip with info
     if not cache_hits_match:

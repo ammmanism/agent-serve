@@ -148,7 +148,15 @@ def main() -> int:
         for i, (engine, color) in enumerate(zip(engines, colors, strict=False)):
             subset = measured[measured["engine"] == engine].set_index("metric").reindex(metrics)
             errors = subset["error_pct_num"].values
-            ax.bar(x + (i - 0.5) * width, errors, width, label=engine, color=color, edgecolor="black", linewidth=0.5)
+            ax.bar(
+                x + (i - 0.5) * width,
+                errors,
+                width,
+                label=engine,
+                color=color,
+                edgecolor="black",
+                linewidth=0.5,
+            )
 
         ax.axhline(y=5, color="red", linestyle="--", alpha=0.7, label="±5% bound")
         ax.axhline(y=-5, color="red", linestyle="--", alpha=0.7)
@@ -163,14 +171,27 @@ def main() -> int:
         ax.axhline(y=0, color="black", linewidth=0.5)
 
         # Annotate "not measured" status
-        ax.text(0.5, 0.95, "All entries: NOT MEASURED (awaiting Colab/API runs)",
-                transform=ax.transAxes, ha="center", fontsize=10,
-                bbox=dict(boxstyle="round", facecolor="wheat", alpha=0.5))
+        ax.text(
+            0.5,
+            0.95,
+            "All entries: NOT MEASURED (awaiting Colab/API runs)",
+            transform=ax.transAxes,
+            ha="center",
+            fontsize=10,
+            bbox=dict(boxstyle="round", facecolor="wheat", alpha=0.5),
+        )
     else:
         # All not measured - show placeholder
-        ax.text(0.5, 0.5, "NO CALIBRATION DATA AVAILABLE\nRun Colab calibration (colab/calibrate.ipynb)\nto populate this chart.",
-                transform=ax.transAxes, ha="center", va="center", fontsize=14,
-                bbox=dict(boxstyle="round", facecolor="lightcoral", alpha=0.5))
+        ax.text(
+            0.5,
+            0.5,
+            "NO CALIBRATION DATA AVAILABLE\nRun Colab calibration (colab/calibrate.ipynb)\nto populate this chart.",
+            transform=ax.transAxes,
+            ha="center",
+            va="center",
+            fontsize=14,
+            bbox=dict(boxstyle="round", facecolor="lightcoral", alpha=0.5),
+        )
         ax.set_title("Simulator Calibration: NO DATA")
         ax.set_xticks([])
         ax.set_yticks([])
