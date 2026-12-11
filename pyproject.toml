@@ -8,6 +8,8 @@ dependencies = [
     "httpx",
     "pydantic",
     "prometheus_client",
+    "fastapi[dev]>=0.162.0",
+    "uvicorn[dev]>=0.54.0",
 ]
 
 [project.optional-dependencies]
