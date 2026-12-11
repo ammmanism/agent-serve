@@ -8,6 +8,8 @@ dependencies = [
     "httpx",
     "pydantic",
     "prometheus_client",
+    "fastapi[dev]>=0.162.0",
+    "uvicorn[dev]>=0.54.0",
 ]
 
 [project.optional-dependencies]
@@ -51,7 +53,7 @@ select = ["E", "F", "W", "I", "B", "UP"]
 
 [tool.mypy]
 python_version = "3.11"
-files = ["agent_serve", "scripts", "nano", "traces", "replay", "sim"]
+files = ["agent_serve", "src/agent_serve/mcp", "scripts", "nano", "traces", "replay", "sim"]
 exclude = [
     "scripts/plot_money.py",
     "scripts/plot_failures.py",
@@ -67,8 +69,14 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 check_untyped_defs = true
 
-[mypy-opentelemetry]
+[[tool.mypy.overrides]]
+module = "opentelemetry.*"
 ignore_missing_imports = true
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+module = "agent_serve.otel"
+disable_error_code = ["unused-ignore"]
 
 [dependency-groups]
 dev = [
