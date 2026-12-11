@@ -15,7 +15,11 @@ jobs:
       # Deterministic install: uv.lock is committed with hashes, --frozen
       # forbids resolution drift (the corpus replay depends on it).
       - run: uv sync --frozen --extra dev
-      - run: uv run pytest -m "not gpu" -q
+      # Coverage gate over the src/ subsystems (mcp/routing/policy/telemetry).
+      # The timed 1000-episode e2e is deselected here (coverage tracing would
+      # blow its 10s budget) and run separately without coverage below.
+      - run: uv run pytest -m "not gpu" -q --cov=src --cov-fail-under=80 --cov-report=term --deselect tests/test_pareto_policy.py::test_full_eval_and_plot_under_ten_seconds
+      - run: uv run pytest tests/test_pareto_policy.py::test_full_eval_and_plot_under_ten_seconds -q
 
   lint:
     runs-on: ubuntu-latest
@@ -25,6 +29,9 @@ jobs:
       - run: uv python install 3.11
       - run: uv sync --frozen --extra dev
       - run: uv run ruff check .
+      # Format gate covers the actively-developed trees; repo-wide format
+      # adoption is tracked separately (legacy backlog, see AGENTS.md).
+      - run: uv run ruff format --check src/ examples/ tests/chaos tests/test_demo_app.py tests/test_telemetry.py
       - run: make drift-check
 
   typecheck:
@@ -35,6 +42,7 @@ jobs:
       - run: uv python install 3.11
       - run: uv sync --frozen --extra dev
       - run: uv run mypy
+      - run: uv run mypy src/
 
   no-claims-without-artifact:
     runs-on: ubuntu-latest
@@ -62,3 +70,53 @@ jobs:
       - run: uv python install 3.11
       - run: uv sync --frozen --extra dev
       - run: make golden-compare
+
+  bench-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.11
+      - run: uv sync --frozen --extra dev
+      # Small-scale smoke: simulator + both plot generators end to end.
+      - run: uv run python benchmarks/sim_prefix_affinity.py --sessions 40 --out /tmp/prefix_affinity.csv
+      - run: uv run python scripts/plot_prefix_affinity.py --csv /tmp/prefix_affinity.csv --out /tmp/prefix_cache_hit_rate.png
+      - run: uv run python benchmarks/pareto_eval.py --episodes 200 --bootstrap 200 --out /tmp/pareto_cost_quality.csv
+      - run: uv run python scripts/plot_pareto.py --csv /tmp/pareto_cost_quality.csv --out /tmp/cost_vs_quality_pareto.png
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose files
+        run: |
+          docker compose config -q
+          docker compose -f examples/full_stack_integration/docker-compose.stack.yml config -q
+      - name: Build image (smoke)
+        run: docker build -t agent-serve:ci .
+      - name: Smoke /healthz and /demo
+        run: |
+          docker run -d --name agent-serve-ci -p 8080:8080 agent-serve:ci
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8080/healthz >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:8080/healthz
+          curl -sf http://127.0.0.1:8080/demo | grep -q "Multi-turn session routing"
+          docker logs agent-serve-ci
+          docker rm -f agent-serve-ci
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image for scanning
+        run: docker build -t agent-serve:ci .
+      - name: Trivy scan (critical severity, fixed CVEs in image)
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: agent-serve:ci
+          format: table
+          severity: CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
