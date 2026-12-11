@@ -8,9 +8,8 @@ dependencies = [
     "httpx",
     "pydantic",
     "prometheus_client",
-    "fastapi[dev]>=0.162.0",
-    "uvicorn[dev]>=0.54.0",
-    "opentelemetry-sdk[dev]>=1.45.2",
+    "fastapi>=0.162.0",
+    "uvicorn>=0.54.0",
 ]
 
 [project.optional-dependencies]
@@ -22,6 +21,8 @@ dev = [
     "matplotlib",
     "mutmut",
     "cbor2",
+    "opentelemetry-sdk>=1.45.2",
+    "pytest-cov>=7.1.0",
 ]
 # Engine pin for tests/test_apc_compat.py: Windows resolves vllm==0.20.2 (the
 # 0.3x line pulls nccl-extensions, which has no win_amd64 wheels), and even

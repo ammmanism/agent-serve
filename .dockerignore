@@ -1,0 +1,15 @@
+.git
+.venv
+.hypothesis
+.mypy_cache
+.pytest_cache
+.ruff_cache
+__pycache__
+*.pyc
+.tmp_fix*.py
+tests
+bench
+docs
+assets
+benchmarks
+traces

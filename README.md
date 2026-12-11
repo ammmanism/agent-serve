@@ -2,11 +2,14 @@
 
 [![ci](https://github.com/ammmanism/agent-serve/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ammmanism/agent-serve/actions/workflows/ci.yml)
 [![checks](https://img.shields.io/badge/required_checks-7-2ea44f)](https://github.com/ammmanism/agent-serve/blob/main/.github/rulesets/main.json)
+[![coverage](https://img.shields.io/badge/coverage-src_gate_80%25-2ea44f)](.github/workflows/ci.yml)
 [![python](https://img.shields.io/badge/python-3.11%2B-3776ab)](pyproject.toml)
+[![mcp](https://img.shields.io/badge/MCP-2026--07--28-blue)](docs/adr/001-mcp-2026-stateless-header-routing.md)
+[![ghcr](https://img.shields.io/badge/GHCR-ghcr.io%2Fammmanism%2Fagent--serve-lightgrey)](.github/workflows/release.yml)
+[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![evidence](https://img.shields.io/badge/claims-evidence--gated-8a2be2)](docs/DEMO_LOG.md)
-[![DOI](https://img.shields.io/badge/DOI-pending-lightgrey)](https://doi.org/)
 
-Session-aware LLM router for agentic workloads.
+agent-serve keeps multi-turn agents on the worker that already holds their KV prefix — bounded-load, MCP-native, and measurable end to end.
 
 > **Thesis:** cache affinity and load balancing are the same queueing problem,
 > viewed through different clocks. This repo makes that equivalence executable
@@ -18,6 +21,87 @@ traces to a committed artifact under `bench/data/`/`docs/` — enforced by CI
 (`scripts/check_no_claims.py`) — and every gate has a deliberate red run
 recorded in [`docs/DEMO_LOG.md`](docs/DEMO_LOG.md). *A gate that has never
 failed is assumed broken.*
+
+## Try it in 10 seconds
+
+```bash
+docker compose up -d   # demo UI + MCP server + 3 mock workers, zero paid API keys
+make eval-pareto       # regenerate the model-routing matrix behind the results below
+```
+
+Then open the interactive playground at <http://localhost:8080/demo> —
+multi-turn stickiness, a hotspot burst with live spillover, and MCP
+2026-07-28 tool calls with exact headers. One container, no compose:
+
+```bash
+docker run --rm -p 8080:8080 ghcr.io/ammmanism/agent-serve:latest
+```
+
+A tight [2-minute demo script](docs/demo_script.md) walks the same path
+for screen-sharing.
+
+## The stack
+
+agent-serve is the routing layer between an OpenAI-compatible gateway
+and the engine it feeds:
+
+```mermaid
+flowchart LR
+  GW[llm-gateway<br/>auth · rate limits] --> AS[agent-serve<br/>session-aware router]
+  AS --> MS[miniserve<br/>engine]
+  MS --> KQ[kv-quant]
+  MS --> FGL[fast-gpt-lab]
+  style AS stroke:#2ea44f,stroke-width:3px
+```
+
+Inside the router, every turn flows through the same pipeline:
+
+```mermaid
+flowchart LR
+  IN[Ingress<br/>/demo · /v1/chat] --> MR[MCP 2026-07-28<br/>Tool Router]
+  MR --> RG[Bounded-Load<br/>Prefix Ring]
+  RG --> TP[Tiered Policy<br/>& Compactor]
+  TP --> ENG[miniserve workers]
+  MR --> OTEL[OTel GenAI Tracer<br/>+ Prometheus]
+  RG --> OTEL
+```
+
+## Reproducible results
+
+Every number below is copied from a committed artifact — regenerate
+them yourself and compare byte-for-byte. (Artifact convention:
+`bench/data/` or `bench/baselines/` for bench artifacts; these two
+simulation artifacts live under `benchmarks/results/`.)
+
+Prefix affinity — 500 multi-turn trajectories, 6 workers, hotspot
+cohort, identical traffic per policy
+(`python benchmarks/sim_prefix_affinity.py` →
+[`benchmarks/results/prefix_affinity.csv`](benchmarks/results/prefix_affinity.csv)):
+
+| policy | kv_prefix_hit_rate_pct | prompt_tokens_recomputed_pct | p95_worker_load_imbalance | estimated_ttft_ms |
+| ------ | ---------------------- | ---------------------------- | ------------------------- | ----------------- |
+| round_robin | 29.3952 | 70.6048 | 1.0008 | 92815.0894 |
+| least_connections | 28.6686 | 71.3314 | 1.0098 | 93299.2503 |
+| consistent_hash_unbounded | 43.3182 | 56.6818 | 3.2236 | 361616.1760 |
+| agent_serve_prefix_affinity | 86.5862 | 13.4138 | 1.3350 | 2767.0687 |
+
+![Prefix cache hit rate by policy](assets/prefix_cache_hit_rate.png)
+
+Cost-vs-quality Pareto — 1,000 seeded episodes, 5 policies, bootstrap
+95% CIs (simulator rubric and prices stated in
+[`benchmarks/pareto_eval.py`](benchmarks/pareto_eval.py); regenerate with
+`python benchmarks/pareto_eval.py` →
+[`benchmarks/results/pareto_cost_quality.csv`](benchmarks/results/pareto_cost_quality.csv)):
+
+| policy | cost_per_1k_episodes_usd | cost_savings_vs_frontier_pct | prompt_tokens_saved_pct | task_success_rate_pct | success_ci95_low | success_ci95_high |
+| ------ | ------------------------ | ---------------------------- | ----------------------- | --------------------- | ---------------- | ----------------- |
+| always_frontier | 258.0501 | 0.0000 | 0.0000 | 82.1000 | 79.8000 | 84.3000 |
+| always_small | 9.7378 | 96.2264 | 0.0000 | 58.1000 | 55.1000 | 60.9000 |
+| naive_length_router | 221.5689 | 14.1373 | 0.0000 | 75.8000 | 73.1000 | 78.6000 |
+| prefix_only_router | 185.8183 | 27.9914 | 78.0808 | 82.1000 | 79.5975 | 84.3000 |
+| agent_serve | 84.6254 | 67.2058 | 86.7867 | 75.0000 | 72.1000 | 77.5000 |
+
+![Cost vs quality Pareto frontier](assets/cost_vs_quality_pareto.png)
 
 ## The build-out arc
 

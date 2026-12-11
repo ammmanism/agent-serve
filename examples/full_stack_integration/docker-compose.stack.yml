@@ -1,0 +1,92 @@
+# Full-stack wiring demo: llm-gateway -> agent-serve -> miniserve.
+#
+# The request path is OpenAI-compatible end to end
+# (POST /v1/chat/completions). Routing between tiers is environment-driven:
+# the gateway forwards to agent-serve, agent-serve routes by prefix
+# affinity / tiered policy to engine endpoints. In this local demo the
+# gateway and engine are deterministic stand-ins (same mock_worker code);
+# point MINISERVE_IMAGE at a real engine image to run the genuine stack:
+#
+#   MINISERVE_IMAGE=<your-miniserve-image> docker compose -f examples/full_stack_integration/docker-compose.stack.yml up -d
+name: agent-serve-full-stack
+
+services:
+  miniserve:
+    # Stand-in engine: replace `build`/`command` with your miniserve image
+    # (e.g. image: "${MINISERVE_IMAGE:-ghcr.io/ammmanism/miniserve:latest}")
+    # exposing an OpenAI-compatible API on port 8000.
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: agent-serve:local
+    command: ["python", "examples/mock_worker.py"]
+    environment:
+      WORKER_ID: miniserve-standin
+      MOCK_PORT: "8000"
+      # KV-quant / fast-gpt-lab optimized kernels slot in here: the engine
+      # image is the only thing that changes; agent-serve sees the same
+      # OpenAI-compatible contract either way.
+      ENGINE_BACKEND: "mock (replace with miniserve + kv-quant/fast-gpt-lab)"
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  agent-serve:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: agent-serve:local
+    command: ["python", "examples/demo_app.py"]
+    environment:
+      DEMO_HOST: "0.0.0.0"
+      DEMO_PORT: "8080"
+      # Engine endpoints agent-serve routes across (OpenAI-compatible):
+      MINISERVE_BASE_URL: "http://miniserve:8000"
+      WORKER_ENDPOINTS: "http://miniserve:8000"
+      # MCP tool server (internal network only, no host port published):
+      MCP_SERVER_URL: "http://demo-mcp-server:8000"
+    ports: ["8080:8080"]
+    depends_on:
+      miniserve:
+        condition: service_healthy
+      demo-mcp-server:
+        condition: service_healthy
+
+  demo-mcp-server:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: agent-serve:local
+    command: ["python", "examples/demo_mcp_server.py"]
+    environment:
+      MCP_HOST: "0.0.0.0"
+      MCP_PORT: "8000"
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  llm-gateway:
+    # Stand-in gateway: in production this is your OpenAI-compatible edge
+    # (auth, rate limits, API keys). It forwards bearer-authenticated
+    # traffic to agent-serve; the stand-in registers the same contract
+    # via environment so the wiring is inspectable end to end.
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: agent-serve:local
+    command: ["python", "examples/mock_worker.py"]
+    environment:
+      WORKER_ID: llm-gateway-standin
+      MOCK_PORT: "8000"
+      UPSTREAM_BASE_URL: "http://agent-serve:8080"
+      OPENAI_BASE_URL: "http://agent-serve:8080/v1"
+    ports: ["4000:8000"]
+    depends_on:
+      agent-serve:
+        condition: service_started
