@@ -69,8 +69,14 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 check_untyped_defs = true
 
-[mypy-opentelemetry]
+[[tool.mypy.overrides]]
+module = "opentelemetry.*"
 ignore_missing_imports = true
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+module = "agent_serve.otel"
+disable_error_code = ["unused-ignore"]
 
 [dependency-groups]
 dev = [
