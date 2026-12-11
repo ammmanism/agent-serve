@@ -353,7 +353,10 @@ class McpRegistryClient:
             raise McpHttpError(
                 response.status_code, f"HTTP {response.status_code}: {response.text[:200]}"
             )
-        parsed_json = response.json()
+        try:
+            parsed_json = response.json()
+        except ValueError as exc:  # malformed body: protocol error, never raw
+            raise McpProtocolError(-32700, "response is not valid JSON") from exc
         if not isinstance(parsed_json, dict):
             raise McpProtocolError(-32700, "response is not a JSON object")
         return parsed_json

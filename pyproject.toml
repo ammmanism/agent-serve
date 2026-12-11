@@ -10,6 +10,7 @@ dependencies = [
     "prometheus_client",
     "fastapi[dev]>=0.162.0",
     "uvicorn[dev]>=0.54.0",
+    "opentelemetry-sdk[dev]>=1.45.2",
 ]
 
 [project.optional-dependencies]
@@ -58,6 +59,7 @@ files = [
     "src/agent_serve/mcp",
     "src/agent_serve/routing",
     "src/agent_serve/policy",
+    "src/agent_serve/telemetry",
     "scripts",
     "nano",
     "traces",
