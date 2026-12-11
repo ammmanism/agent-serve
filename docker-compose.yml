@@ -1,0 +1,88 @@
+# agent-serve local demo stack: `docker compose up -d`
+#
+# Zero paid API keys: three deterministic mock inference workers
+# (OpenAI-compatible), the reference MCP server on the internal Docker
+# network only, and agent-serve serving the interactive /demo UI.
+# Open http://localhost:8080/demo after `docker compose up -d`.
+name: agent-serve-demo
+
+x-agent-serve-image: &agent-serve-image
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: agent-serve:local
+
+services:
+  mock-worker-1:
+    <<: *agent-serve-image
+    command: ["python", "examples/mock_worker.py"]
+    environment:
+      WORKER_ID: mock-worker-1
+      MOCK_PORT: "8001"
+    expose: ["8001"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  mock-worker-2:
+    <<: *agent-serve-image
+    command: ["python", "examples/mock_worker.py"]
+    environment:
+      WORKER_ID: mock-worker-2
+      MOCK_PORT: "8002"
+    expose: ["8002"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  mock-worker-3:
+    <<: *agent-serve-image
+    command: ["python", "examples/mock_worker.py"]
+    environment:
+      WORKER_ID: mock-worker-3
+      MOCK_PORT: "8003"
+    expose: ["8003"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  demo-mcp-server:
+    <<: *agent-serve-image
+    command: ["python", "examples/demo_mcp_server.py"]
+    environment:
+      # Internal Docker network only: no published host port. The server's
+      # host default stays loopback; 0.0.0.0 here binds the container's
+      # private network interface so agent-serve can reach it by DNS name.
+      MCP_HOST: "0.0.0.0"
+      MCP_PORT: "8000"
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  agent-serve:
+    <<: *agent-serve-image
+    command: ["python", "examples/demo_app.py"]
+    environment:
+      DEMO_HOST: "0.0.0.0"
+      DEMO_PORT: "8080"
+      MCP_SERVER_URL: "http://demo-mcp-server:8000"
+      WORKER_ENDPOINTS: "http://mock-worker-1:8001,http://mock-worker-2:8002,http://mock-worker-3:8003"
+    ports: ["8080:8080"]
+    depends_on:
+      mock-worker-1:
+        condition: service_healthy
+      mock-worker-2:
+        condition: service_healthy
+      mock-worker-3:
+        condition: service_healthy
+      demo-mcp-server:
+        condition: service_healthy
