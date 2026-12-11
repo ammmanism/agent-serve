@@ -2,8 +2,13 @@
 # Windows hosts run the same commands directly; CI (ubuntu) and the PR
 # protocol run them through make.
 
-.PHONY: verify test lint typecheck no-claims nano-parity golden-compare \
-        drift-check bench demo gif clean
+.PHONY: setup verify test lint typecheck no-claims nano-parity golden-compare \
+        drift-check bench chaos sim-prefix eval-pareto demo up down gif clean
+
+# setup: deterministic dev environment, same frozen install CI uses.
+setup:
+	uv python install 3.11
+	uv sync --frozen --extra dev
 
 verify: test lint typecheck no-claims nano-parity golden-compare drift-check
 	@echo "verify: all gates green"
@@ -49,6 +54,31 @@ drift-check:
 
 bench:
 	uv run python bench/run_suite.py --concurrency 1 --isl 128 --osl 32
+
+# chaos: deterministic failure-mode suites (node removal, epoch
+# invalidation, bursty queues). tests/chaos/ is still a .gitkeep skeleton,
+# so this runs the existing suites that exercise those failure modes until
+# chaos tests land there.
+chaos:
+	uv run pytest tests/chaos tests/test_consistent_hash.py tests/test_prefix_index.py tests/test_queueing.py -q
+
+# sim-prefix: shadow-race the routing strategies over the recorded corpus;
+# regenerates bench/data/shadow_race.csv (drift-checked by golden-compare).
+sim-prefix:
+	uv run python -m sim.shadow
+
+# eval-pareto: multi-model cost-quality matrix behind the Pareto figure;
+# writes bench/data/model_routing_matrix.csv (+ decisions/fleet CSVs).
+# The Pareto PNG itself derives from that CSV via scripts/plot_model_routing.py.
+eval-pareto:
+	uv run python bench/run_model_matrix.py
+
+# up/down: compose stack lifecycle without demo's wait-for-ready polling.
+up:
+	cd deploy && docker-compose up -d
+
+down:
+	cd deploy && docker-compose down
 
 # demo: start the docker-compose stack and block until ready.
 # Requires GPU host with NVIDIA Container Toolkit.
