@@ -9,8 +9,10 @@ RUN pip install --no-cache-dir uv
 
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
-# Frozen install from the committed lockfile; runtime deps only.
-RUN uv sync --frozen --no-dev --no-install-project
+# Frozen install from the committed lockfile. No --extra dev (no pytest et
+# al.), but the dev dependency-group stays: agent_serve.backends imports
+# aiohttp at package import time, so the image needs it at runtime.
+RUN uv sync --frozen --no-install-project
 
 COPY agent_serve ./agent_serve
 COPY src ./src

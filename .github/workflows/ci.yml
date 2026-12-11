@@ -101,9 +101,9 @@ jobs:
             if curl -sf http://127.0.0.1:8080/healthz >/dev/null 2>&1; then break; fi
             sleep 2
           done
+          docker logs agent-serve-ci
           curl -sf http://127.0.0.1:8080/healthz
           curl -sf http://127.0.0.1:8080/demo | grep -q "Multi-turn session routing"
-          docker logs agent-serve-ci
           docker rm -f agent-serve-ci
 
   security:
@@ -113,7 +113,7 @@ jobs:
       - name: Build image for scanning
         run: docker build -t agent-serve:ci .
       - name: Trivy scan (critical severity, fixed CVEs in image)
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: agent-serve:ci
           format: table
