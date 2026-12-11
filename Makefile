@@ -55,10 +55,9 @@ drift-check:
 bench:
 	uv run python bench/run_suite.py --concurrency 1 --isl 128 --osl 32
 
-# chaos: deterministic failure-mode suites (node removal, epoch
-# invalidation, bursty queues). tests/chaos/ is still a .gitkeep skeleton,
-# so this runs the existing suites that exercise those failure modes until
-# chaos tests land there.
+# chaos: fault-injection suite in tests/chaos/ (MCP timeouts/503s, worker
+# crash mid-session, hotspot herds, runaway tool loops, malformed/spoofed
+# MCP traffic) plus the node-removal / epoch / queueing property suites.
 chaos:
 	uv run pytest tests/chaos tests/test_consistent_hash.py tests/test_prefix_index.py tests/test_queueing.py -q
 
