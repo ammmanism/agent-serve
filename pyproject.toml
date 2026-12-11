@@ -57,6 +57,7 @@ files = [
     "agent_serve",
     "src/agent_serve/mcp",
     "src/agent_serve/routing",
+    "src/agent_serve/policy",
     "scripts",
     "nano",
     "traces",
