@@ -22,10 +22,16 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from opentelemetry import trace  # type: ignore[import-not-found]  # noqa: F401
-    from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter  # type: ignore[import-not-found]  # noqa: F401
+    from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import (
+        OTLPSpanExporter,  # type: ignore[import-not-found]  # noqa: F401
+    )
     from opentelemetry.sdk.resources import Resource  # type: ignore[import-not-found]  # noqa: F401
-    from opentelemetry.sdk.trace import TracerProvider  # type: ignore[import-not-found]  # noqa: F401
-    from opentelemetry.sdk.trace.export import BatchSpanProcessor  # type: ignore[import-not-found]  # noqa: F401
+    from opentelemetry.sdk.trace import (
+        TracerProvider,  # type: ignore[import-not-found]  # noqa: F401
+    )
+    from opentelemetry.sdk.trace.export import (
+        BatchSpanProcessor,  # type: ignore[import-not-found]  # noqa: F401
+    )
 
 # Global tracer provider (initialized lazily)
 _tracer: trace.Tracer | None = None
