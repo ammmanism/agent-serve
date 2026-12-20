@@ -115,7 +115,7 @@ def _type_matches(instance: Any, type_name: str) -> bool:
     if type_name == "integer":
         return isinstance(instance, int) and not isinstance(instance, bool)
     if type_name == "number":
-        return isinstance(instance, (int, float)) and not isinstance(instance, bool)
+        return isinstance(instance, int | float) and not isinstance(instance, bool)
     if type_name == "boolean":
         return isinstance(instance, bool)
     if type_name == "null":
@@ -170,7 +170,7 @@ def _validate(instance: Any, schema: Any, root: dict[str, Any], path: str) -> No
         _validate_array(instance, schema, root, path)
     if isinstance(instance, str):
         _validate_string(instance, schema, path)
-    if isinstance(instance, (int, float)) and not isinstance(instance, bool):
+    if isinstance(instance, int | float) and not isinstance(instance, bool):
         _validate_number(instance, schema, path)
     for sub in schema.get("allOf", []) if isinstance(schema.get("allOf"), list) else []:
         _validate(instance, sub, root, path)
@@ -261,16 +261,16 @@ def _validate_string(instance: str, schema: dict[str, Any], path: str) -> None:
 
 def _validate_number(instance: Any, schema: dict[str, Any], path: str) -> None:
     minimum = schema.get("minimum")
-    if isinstance(minimum, (int, float)) and instance < minimum:
+    if isinstance(minimum, int | float) and instance < minimum:
         raise SchemaValidationError(f"value below minimum {minimum}", path)
     maximum = schema.get("maximum")
-    if isinstance(maximum, (int, float)) and instance > maximum:
+    if isinstance(maximum, int | float) and instance > maximum:
         raise SchemaValidationError(f"value above maximum {maximum}", path)
     exclusive_min = schema.get("exclusiveMinimum")
-    if isinstance(exclusive_min, (int, float)) and instance <= exclusive_min:
+    if isinstance(exclusive_min, int | float) and instance <= exclusive_min:
         raise SchemaValidationError(f"value must exceed {exclusive_min}", path)
     exclusive_max = schema.get("exclusiveMaximum")
-    if isinstance(exclusive_max, (int, float)) and instance >= exclusive_max:
+    if isinstance(exclusive_max, int | float) and instance >= exclusive_max:
         raise SchemaValidationError(f"value must be below {exclusive_max}", path)
 
 
