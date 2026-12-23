@@ -11,6 +11,8 @@
 
 agent-serve keeps multi-turn agents on the worker that already holds their KV prefix — bounded-load, MCP-native, and measurable end to end.
 
+![agent-serve /demo: multi-turn prefix-cache stickiness, hotspot spillover, and an MCP 2026-07-28 tool call](docs/demo.gif)
+
 > **Thesis:** cache affinity and load balancing are the same queueing problem,
 > viewed through different clocks. This repo makes that equivalence executable
 > — the router consumes first-party KV events from its own engine, so cache
